@@ -2,6 +2,8 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { CONTENT_CACHE } from "./cache-life";
+
 import { TAG, commentsTag } from "@/lib/cache-tags";
 
 import { WP_API, WP_URL } from "./config";
@@ -129,6 +131,7 @@ export async function attempt<T>(
 // (WP analogy: a transient with a short expiration for failures, a long one for successes.)
 export const ERROR_CACHE = { stale: 30, revalidate: 10, expire: 300 };
 
+
 /**
  * Время жизни кэша по результату: успех — "minutes", ошибка — ERROR_CACHE (чтобы не залипла).
  * Вызывается ВНУТРИ функции с 'use cache' — cacheLife берёт текущую кэш-область из контекста вызова,
@@ -139,7 +142,7 @@ export const ERROR_CACHE = { stale: 30, revalidate: 10, expire: 300 };
  * so the helper can be shared, while 'use cache' stays in each function (it's a directive, it can't move).
  */
 export function withLifetime<T>(result: WpResult<T>): WpResult<T> {
-  if (result.ok) cacheLife("minutes");
+  if (result.ok) cacheLife(CONTENT_CACHE);
   else cacheLife(ERROR_CACHE);
   return result;
 }

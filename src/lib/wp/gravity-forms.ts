@@ -1,5 +1,6 @@
 import "server-only";
 
+import { CONTENT_CACHE } from "./cache-life";
 import { cacheLife, cacheTag } from "next/cache";
 import { TAG, formTag } from "@/lib/cache-tags";
 
@@ -79,7 +80,7 @@ export interface GfForm {
 export async function getGravityForm(id: number): Promise<GfForm | null> {
   "use cache: remote";
   cacheTag(TAG.wp, formTag(id));
-  cacheLife("minutes");
+  cacheLife(CONTENT_CACHE);
   const res = await wpFetch(`${WP_URL}/wp-json/headless/v1/forms/${id}`, {
     headers: authHeaders(),
   });

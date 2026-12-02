@@ -1,5 +1,6 @@
 import "server-only";
 
+import { CONTENT_CACHE } from "@/lib/wp/cache-life";
 import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -248,7 +249,7 @@ export function getDownloads() {
 /** Настройки регистрации WooCommerce (Настройки → Аккаунты и приватность). Меняются редко → кэш. / WooCommerce registration settings (Settings → Accounts & Privacy). Rarely change → cached. */
 export async function getAuthSettings(): Promise<AuthSettings> {
   "use cache: remote";
-  cacheLife("minutes");
+  cacheLife(CONTENT_CACHE);
   try {
     const s = await accountFetch<{ registration: boolean; generate_username: boolean; generate_password: boolean }>(
       "/auth/settings",
