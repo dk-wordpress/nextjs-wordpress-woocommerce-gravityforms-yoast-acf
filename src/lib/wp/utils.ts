@@ -202,9 +202,25 @@ export function samePath(a: string, b: string): boolean {
   return norm(a) === norm(b);
 }
 
-/** "about/team" → "team": slug — последний сегмент пути. / slug is the last path segment. */
+/** decodeURIComponent без исключения на битом "%". / decodeURIComponent that doesn't throw on a broken "%". */
+export function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/**
+ * "about/team" → "team": slug — последний сегмент пути, РАСКОДИРОВАННЫЙ.
+ * Не-латинские slug (греческий, кириллица) приходят в URL как %ce%b5…; WPGraphQL ищет по «живому» slug
+ * (επίπεδο-2) и закодированный не находит → был 404. REST потом сам кодирует его через encodeURIComponent.
+ * "about/team" → "team": the slug is the last path segment, DECODED.
+ * Non-Latin slugs (Greek, Cyrillic) arrive in the URL as %ce%b5…; WPGraphQL looks up the plain slug
+ * (επίπεδο-2) and doesn't find the encoded one → it was a 404. REST encodes it itself via encodeURIComponent.
+ */
 export function lastSegment(path: string): string {
-  return path.split("/").filter(Boolean).at(-1) ?? "";
+  return safeDecode(path.split("/").filter(Boolean).at(-1) ?? "");
 }
 
 /**
@@ -238,8 +254,8 @@ export function pickByPath<T extends { link: string }>(
  * The base (blog/category, topics…) is set in WP — the frontend doesn't need it to find the term.
  */
 export function pickTermByPath<T extends { link: string }>(items: T[], path: string, wpUrl: string): T | undefined {
-  const tail = "/" + path.split("/").filter(Boolean).join("/");
-  return items.find((item) => toHref(item.link, wpUrl).href.replace(/\/+$/, "").endsWith(tail));
+  const tail = safeDecode("/" + path.split("/").filter(Boolean).join("/"));
+  return items.find((item) => safeDecode(toHref(item.link, wpUrl).href.replace(/\/+$/, "")).endsWith(tail));
 }
 
 /** Убрать HTML-теги: сообщения об ошибках WP бывают вида "<strong>Error:</strong> …". / Strip HTML tags: WP error messages look like "<strong>Error:</strong> …". */

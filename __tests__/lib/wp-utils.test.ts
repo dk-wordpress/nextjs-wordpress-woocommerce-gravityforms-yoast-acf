@@ -158,3 +158,16 @@ describe("autoExcerpt", () => {
     expect(autoExcerpt("")).toBe("");
   });
 });
+
+describe("non-Latin slugs", async () => {
+  const { lastSegment, pickTermByPath } = await import("@/lib/wp/utils");
+  it("lastSegment decodes %-encoded slugs (WPGraphQL looks up the plain slug)", () => {
+    expect(lastSegment("greek/%ce%b5%cf%80%ce%af%cf%80%ce%b5%ce%b4%ce%bf-2")).toBe("επίπεδο-2");
+    expect(lastSegment("about/team")).toBe("team");
+    expect(lastSegment("bad/%E0%A4%A")).toBe("%E0%A4%A");
+  });
+  it("pickTermByPath matches encoded and plain forms", () => {
+    const items = [{ link: "https://wp.test/greek/επίπεδο-2/" }];
+    expect(pickTermByPath(items, "greek/%ce%b5%cf%80%ce%af%cf%80%ce%b5%ce%b4%ce%bf-2", "https://wp.test")).toBe(items[0]);
+  });
+});
