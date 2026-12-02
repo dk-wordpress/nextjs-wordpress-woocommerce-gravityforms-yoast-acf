@@ -12,7 +12,7 @@ import { parsePaged, parsePostPage } from "@/lib/route-params";
 import { pagedTitle, toMetadata } from "@/lib/seo";
 import { getPage, getPost, getPosts, getReadingSettings } from "@/lib/wp";
 import { samePath, splitContent } from "@/lib/wp/utils";
-import { LoadingHold, PageFallback } from "@/components/site/loading-fallback";
+import { CommentsSkeleton, LoadingHold, PageFallback } from "@/components/site/loading-fallback";
 
 /**
  * [...path] — catch-all: ловит /about, /about/team, /hello-world, /blog-2/page/3.
@@ -146,7 +146,7 @@ async function CatchAllContent({
   const comments = (id: number, path: string) => (
     // min-h: место под блок комментариев заранее, иначе он «выталкивает» сайдбар вниз (CLS).
     // min-h: reserve room for the comments block, otherwise it pushes the sidebar down (CLS).
-    <Suspense fallback={<div className="min-h-[28rem]"><LoadingHold /></div>}>
+    <Suspense fallback={<div className="min-h-[28rem]"><LoadingHold /><CommentsSkeleton /></div>}>
       <CommentsSection postId={id} path={path} searchParams={searchParams} />
     </Suspense>
   );

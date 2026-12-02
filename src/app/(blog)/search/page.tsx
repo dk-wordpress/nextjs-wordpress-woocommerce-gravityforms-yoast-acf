@@ -49,7 +49,7 @@ export async function generateMetadata(
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <SearchResults searchParams={props.searchParams} />
     </Suspense>
   );

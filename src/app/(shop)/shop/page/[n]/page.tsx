@@ -25,7 +25,7 @@ export async function generateMetadata(props: PageProps<"/shop/page/[n]">): Prom
 
 export default function ShopPagedPage(props: PageProps<"/shop/page/[n]">) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="grid" />}>
       <ShopPagedContent {...props} />
     </Suspense>
   );

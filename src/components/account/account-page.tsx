@@ -26,7 +26,7 @@ export function AccountPage({ children }: { children: ReactNode }) {
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
         My account
       </h1>
-      <Suspense fallback={<PageFallback className="px-0" />}>
+      <Suspense fallback={<PageFallback className="px-0" variant="plain" />}>
         {children}
       </Suspense>
     </div>

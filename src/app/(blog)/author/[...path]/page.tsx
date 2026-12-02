@@ -42,7 +42,7 @@ export async function generateMetadata(props: PageProps<"/author/[...path]">): P
 
 export default function AuthorArchivePage(props: PageProps<"/author/[...path]">) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <Content params={props.params} />
     </Suspense>
   );

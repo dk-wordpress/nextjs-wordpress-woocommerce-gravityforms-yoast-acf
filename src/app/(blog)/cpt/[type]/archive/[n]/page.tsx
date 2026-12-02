@@ -28,7 +28,7 @@ const archiveHref = (archive: string, n: number) => pagedHref(`/${archive}`, n);
 
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <Content params={params} />
     </Suspense>
   );

@@ -80,7 +80,7 @@ export function TermArchive({
   params: Promise<{ path: string[] }>;
 }) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <TermArchiveContent taxonomy={taxonomy} params={params} />
     </Suspense>
   );

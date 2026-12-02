@@ -40,7 +40,7 @@ export default function PostsPage(props: PageProps<"/page/[n]">) {
   // We read params INSIDE <Suspense>: this lets Next send the shared page "shell"
   // right away and stream in the content for the specific URL (see the ISR with Cache Components docs).
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <PostsPageContent params={props.params} />
     </Suspense>
   );

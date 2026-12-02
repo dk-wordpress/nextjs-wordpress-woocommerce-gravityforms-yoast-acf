@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { navigation } from "next/cache";
 import Link from "next/link";
 
 import { WpDataAlert } from "@/components/site/wp-data-alert";
@@ -56,6 +57,11 @@ export async function CommentsSection({
   path: string;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // navigation(): этот блок зависит от посетителя (cookie / ?cpage) — откладываем его до перехода.
+  // Тогда предзагрузка ссылки (prefetch) берётся из статического кэша CDN, а не считается на сервере.
+  // navigation(): this block depends on the visitor (cookie / ?cpage) — defer it to the navigation,
+  // so a link prefetch comes from the static CDN cache instead of a server render.
+  await navigation();
   const page = parseCpage((await searchParams).cpage);
   const result = await getComments(postId, page);
   if (!result.ok) {

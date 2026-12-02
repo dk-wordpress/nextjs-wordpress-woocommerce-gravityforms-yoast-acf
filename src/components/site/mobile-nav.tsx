@@ -64,7 +64,7 @@ function MobileList({
               {item.label}
             </a>
           ) : (
-            <Link href={item.href} onClick={onNavigate} className="block py-1.5 text-sm hover:underline">
+            <Link href={item.href} prefetch={true} onClick={onNavigate} className="block py-1.5 text-sm hover:underline">
               {item.label}
             </Link>
           )}

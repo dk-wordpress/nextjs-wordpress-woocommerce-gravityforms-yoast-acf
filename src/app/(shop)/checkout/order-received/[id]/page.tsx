@@ -42,7 +42,7 @@ export default function OrderReceivedPage(
 ) {
   return (
     <div className="container mx-auto grid gap-8 px-4 py-8">
-      <Suspense fallback={<PageFallback className="px-0" />}>
+      <Suspense fallback={<PageFallback className="px-0" variant="plain" />}>
         <OrderReceived params={props.params} />
       </Suspense>
     </div>

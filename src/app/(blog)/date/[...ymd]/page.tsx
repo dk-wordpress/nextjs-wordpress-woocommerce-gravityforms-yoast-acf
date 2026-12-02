@@ -51,7 +51,7 @@ export async function generateMetadata(
 
 export default function DateArchivePage(props: PageProps<"/date/[...ymd]">) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="list" />}>
       <Content params={props.params} />
     </Suspense>
   );

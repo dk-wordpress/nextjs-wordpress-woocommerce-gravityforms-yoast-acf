@@ -1,6 +1,7 @@
 import { ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
+import { navigation } from "next/cache";
 
 import { Button } from "@/components/ui/button";
 import { MiniCart } from "@/components/cart/mini-cart";
@@ -18,6 +19,11 @@ import { getCart, type Cart } from "@/lib/woo/cart";
  * After a cart Server Action, refresh() re-renders it with the new count.
  */
 export async function CartLink() {
+  // navigation(): этот блок зависит от посетителя (cookie / ?cpage) — откладываем его до перехода.
+  // Тогда предзагрузка ссылки (prefetch) берётся из статического кэша CDN, а не считается на сервере.
+  // navigation(): this block depends on the visitor (cookie / ?cpage) — defer it to the navigation,
+  // so a link prefetch comes from the static CDN cache instead of a server render.
+  await navigation();
   let cart: Cart;
   try {
     cart = await getCart();

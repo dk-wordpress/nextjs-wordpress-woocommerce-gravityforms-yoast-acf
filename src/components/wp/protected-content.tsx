@@ -1,3 +1,4 @@
+import { navigation } from "next/cache";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
@@ -25,6 +26,11 @@ export async function ProtectedContent({
   /** Render-prop: что показать с полученным контентом. / Render prop: what to show with the fetched content. */
   children: (html: string) => ReactNode;
 }) {
+  // navigation(): этот блок зависит от посетителя (cookie / ?cpage) — откладываем его до перехода.
+  // Тогда предзагрузка ссылки (prefetch) берётся из статического кэша CDN, а не считается на сервере.
+  // navigation(): this block depends on the visitor (cookie / ?cpage) — defer it to the navigation,
+  // so a link prefetch comes from the static CDN cache instead of a server render.
+  await navigation();
   const password = openPostPassword(postId, (await cookies()).get(postPassCookie(postId))?.value) ?? undefined;
   const html = password ? await fetchProtectedContent(postId, password) : null;
   if (html === null) return <PostPasswordForm postId={postId} path={path} />;

@@ -20,7 +20,7 @@ export default function CheckoutPage() {
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Checkout</h1>
       {/* Корзина по cookie — данные запроса, поэтому внутри Suspense. */}
       {/* The cart comes from a cookie — request-time data, hence inside Suspense. */}
-      <Suspense fallback={<PageFallback className="px-0" />}>
+      <Suspense fallback={<PageFallback className="px-0" variant="plain" />}>
         <CheckoutView />
       </Suspense>
     </div>

@@ -25,5 +25,7 @@ export function menuLinkElement(item: MenuItem) {
   if (item.external) {
     return <a href={item.href} target={item.target ?? "_blank"} rel="noopener noreferrer" />;
   }
-  return <Link href={item.href} />;
+  // prefetch={true}: заранее грузим не только каркас, но и контент страницы (из кэша CDN) — клик открывает мгновенно.
+  // prefetch={true}: prefetch not just the shell but the page content too (from the CDN cache) — a click opens instantly.
+  return <Link href={item.href} prefetch={true} />;
 }

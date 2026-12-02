@@ -244,7 +244,7 @@ async function PostCard({
             titleless && "sr-only",
           )}
         >
-          <Link href={post.href} className="outline-none after:absolute after:inset-0 after:content-['']">
+          <Link href={post.href} prefetch={true} className="outline-none after:absolute after:inset-0 after:content-['']">
             {format === "quote" && "— "}
             <WpTitle html={post.titleHtml} />
           </Link>

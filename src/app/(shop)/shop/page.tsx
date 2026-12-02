@@ -21,7 +21,7 @@ export async function generateMetadata(props: PageProps<"/shop">): Promise<Metad
 
 export default function ShopPage(props: PageProps<"/shop">) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback variant="grid" />}>
       <ShopView page={1} searchParams={props.searchParams} />
     </Suspense>
   );

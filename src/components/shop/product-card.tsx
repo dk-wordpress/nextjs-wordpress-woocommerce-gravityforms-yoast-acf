@@ -94,6 +94,7 @@ export function ProductCard({
         <h2 className="font-semibold leading-snug">
           <Link
             href={p.href}
+            prefetch={true}
             className="outline-none after:absolute after:inset-0 after:content-['']"
           >
             {p.name}
