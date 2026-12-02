@@ -1,0 +1,7 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=UTF-8"
+ },
+ "body": "{\"data\":{\"generalSettings\":{\"title\":\"Headless Demo\",\"description\":\"Headless WordPress + Next.js\",\"url\":\"http:\\/\\/headless.local\",\"siteIconUrl\":null,\"dateFormat\":\"F j, Y\",\"timeFormat\":\"g:i a\",\"startOfWeek\":1,\"timezone\":\"+00:00\",\"gmtOffset\":0,\"siteLocale\":\"en_US\"}},\"extensions\":{\"debug\":[{\"type\":\"DEBUG_LOGS_INACTIVE\",\"message\":\"GraphQL Debug logging is not active. To see debug logs, GRAPHQL_DEBUG must be enabled.\"}]}}"
+}

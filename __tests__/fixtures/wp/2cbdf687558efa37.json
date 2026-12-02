@@ -1,0 +1,8 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=UTF-8",
+  "link": "<http://headless.local/wp-json/>; rel=\"https://api.w.org/\""
+ },
+ "body": "{\"show_on_front\":\"posts\",\"page_on_front\":0,\"page_for_posts\":0,\"posts_per_page\":9,\"blog_public\":false}"
+}

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Копия плагина для ночного CI (wp-env) — свой репозиторий и свои правила.
+    // Plugin checkout for the nightly CI (wp-env) — its own repository and rules.
+    ".plugin/**",
+    "coverage/**",
   ]),
 ]);
 

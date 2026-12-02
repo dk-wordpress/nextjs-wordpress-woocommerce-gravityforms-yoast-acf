@@ -1,0 +1,10 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=UTF-8",
+  "link": "<http://headless.local/wp-json/>; rel=\"https://api.w.org/\"",
+  "x-wp-total": "0",
+  "x-wp-totalpages": "0"
+ },
+ "body": "[]"
+}

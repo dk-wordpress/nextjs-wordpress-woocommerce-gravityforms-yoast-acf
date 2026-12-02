@@ -1,0 +1,24 @@
+# Локальный/серверный запуск фронта в Docker:
+# Running the frontend in Docker locally/on a server:
+#   docker compose up --build -d
+# Переменные — из .env.local (WP_URL, WP_USER, WP_APP_PASSWORD, WP_API, SITE_URL, REVALIDATE_SECRET).
+# Variables come from .env.local (WP_URL, WP_USER, WP_APP_PASSWORD, WP_API, SITE_URL, REVALIDATE_SECRET).
+services:
+  frontend:
+    build:
+      context: .
+      secrets:
+        - env
+    env_file: .env.local
+    ports:
+      - "3000:3000"
+    volumes:
+      - next-cache:/app/.next/cache
+    restart: unless-stopped
+
+secrets:
+  env:
+    file: .env.local
+
+volumes:
+  next-cache:

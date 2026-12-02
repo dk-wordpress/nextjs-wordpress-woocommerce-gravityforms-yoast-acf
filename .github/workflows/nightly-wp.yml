@@ -1,0 +1,80 @@
+# Ночная проверка против НАСТОЯЩЕГО WordPress (wp-env в Docker): свежие версии WP, WooCommerce, WPGraphQL, Yoast.
+# Ловит дрейф схем, который не видят фикстуры: обновился плагин → поменялся ответ API → красная сборка утром.
+# 1) интеграционные PHPUnit плагина (github.com/dk-wordpress/headless-wp-helper-plugin) (матрица прав REST);
+# 2) контракт REST ≡ GraphQL на живых данных (RECORD_FIXTURES=1);
+# 3) сборка Next против этого WP и /api/ready (версия API, кэш-теги, базы URL совпадают).
+#
+# Nightly check against a REAL WordPress (wp-env in Docker): latest WP, WooCommerce, WPGraphQL, Yoast.
+# Catches schema drift fixtures can't see: a plugin update changes an API response → a red build in the morning.
+name: Nightly WordPress
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  real-wp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer
+      - run: npm ci
+      # Плагин живёт в своём репозитории — кладём его туда, где его ждёт .wp-env.json.
+      # The plugin lives in its own repository — check it out where .wp-env.json expects it.
+      - uses: actions/checkout@v4
+        with:
+          repository: dk-wordpress/headless-wp-helper-plugin
+          path: .plugin/dk-headless
+      - name: Plugin dev dependencies (PHPUnit) / dev-зависимости плагина
+        working-directory: .plugin/dk-headless
+        run: composer install --no-progress --no-interaction
+
+      - name: Start WordPress / Поднять WordPress
+        run: npx --yes @wordpress/env@10 start
+
+      - name: Configure WP like production / Настроить WP как прод
+        id: wp
+        run: |
+          WP="npx --yes @wordpress/env@10 run cli wp"
+          $WP rewrite structure '/blog/%postname%/' --hard
+          $WP user create apiuser apiuser@example.test --role=subscriber
+          PASS=$($WP user application-password create apiuser ci --porcelain | tail -n1 | tr -d '\r')
+          echo "::add-mask::$PASS"
+          echo "pass=$PASS" >> "$GITHUB_OUTPUT"
+          $WP eval '$s=get_option("headless_settings"); $s=is_array($s)?$s:array(); $s["apiUser"]="apiuser"; $s["revalidateSecret"]="nightly-ci-secret-123456"; update_option("headless_settings",$s);'
+
+      - name: PHPUnit integration (REST permission matrix)
+        run: >
+          npx --yes @wordpress/env@10 run cli --env-cwd=wp-content/plugins/dk-headless
+          env WP_LOAD_PATH=/var/www/html/wp-load.php php vendor/bin/phpunit --testsuite integration
+
+      - name: Contract REST ≡ GraphQL on live data
+        env:
+          RECORD_FIXTURES: "1"
+          WP_URL: http://localhost:8888
+          WP_USER: apiuser
+          WP_APP_PASSWORD: ${{ steps.wp.outputs.pass }}
+        run: npx vitest run __tests__/contract
+
+      - name: Build Next against this WP and check /api/ready
+        env:
+          WP_URL: http://localhost:8888
+          WP_USER: apiuser
+          WP_APP_PASSWORD: ${{ steps.wp.outputs.pass }}
+          WP_API: rest
+          SITE_URL: http://localhost:3000
+          REVALIDATE_SECRET: nightly-ci-secret-123456
+        run: |
+          npm run build
+          npm start & 
+          npx --yes wait-on http://localhost:3000/api/health --timeout 60000
+          curl -fsS http://localhost:3000/api/ready

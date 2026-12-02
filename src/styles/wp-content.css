@@ -1,0 +1,902 @@
+/*
+ * Стили HTML-контента из WordPress — аналог style.css темы + wp-block-library.
+ * Всё ограничено классом .wp-content (его ставит компонент <WpContent>),
+ * поэтому на остальной сайт эти правила не влияют.
+ *
+ * @layer components — Tailwind-утилиты (слой utilities) идут ПОСЛЕ, значит
+ * className="text-sm" и т.п. на <WpContent> всё ещё может перебить эти стили.
+ * Цвета — токены shadcn (var(--muted) и т.д.), поэтому тёмная тема работает сама.
+ *
+ * Разделы:
+ *  1. Типографика (заголовки, списки, цитаты, код, таблицы)
+ *  2. Медиа: ограничение ширины (img, iframe, video, embed)
+ *  3. Классический редактор: align*, wp-caption, галереи [gallery], size-*, wp-smiley
+ *  4. Гутенберг: ширины alignwide/alignfull, выравнивание текста, размеры шрифта, цвета
+ *  5. Гутенберг: блоки (image, gallery, quote, pullquote, columns, buttons, cover, …)
+ *  6. Служебные классы WP (screen-reader-text, sticky, more-link, …)
+ *
+ * Styles for HTML content from WordPress — the equivalent of a theme's style.css + wp-block-library.
+ * Everything is scoped to the .wp-content class (set by the <WpContent> component),
+ * so these rules don't affect the rest of the site.
+ *
+ * @layer components — Tailwind utilities (the utilities layer) come AFTER, so
+ * className="text-sm" etc. on <WpContent> can still override these styles.
+ * Colors are shadcn tokens (var(--muted) etc.), so the dark theme just works.
+ *
+ * Sections:
+ *  1. Typography (headings, lists, quotes, code, tables)
+ *  2. Media: width limits (img, iframe, video, embed)
+ *  3. Classic editor: align*, wp-caption, [gallery] galleries, size-*, wp-smiley
+ *  4. Gutenberg: alignwide/alignfull widths, text alignment, font sizes, colors
+ *  5. Gutenberg: blocks (image, gallery, quote, pullquote, columns, buttons, cover, …)
+ *  6. WP utility classes (screen-reader-text, sticky, more-link, …)
+ */
+
+@layer components {
+  /* ─── 1. Типографика ─────────────────────────────────────── */
+  /* ─── 1. Typography ──────────────────────────────────────── */
+
+  .wp-content {
+    line-height: 1.75;
+    overflow-wrap: break-word; /* длинные URL не ломают вёрстку / long URLs don't break the layout */
+
+    /*
+     * Пресеты theme.json ядра WP. Блоки пишут их в style="padding: var(--wp--preset--spacing--40)",
+     * а сами переменные WP печатает в <head> (global styles) — к нам они не приходят.
+     * Без них var() пустой → отступов нет. Значения — дефолтные из wp-includes/theme.json.
+     *
+     * Core WP theme.json presets. Blocks write them into style="padding: var(--wp--preset--spacing--40)",
+     * while WP prints the variables themselves in <head> (global styles) — they don't reach us.
+     * Without them var() is empty → no spacing. Values are the defaults from wp-includes/theme.json.
+     */
+    --wp--preset--spacing--20: 0.44rem;
+    --wp--preset--spacing--30: 0.67rem;
+    --wp--preset--spacing--40: 1rem;
+    --wp--preset--spacing--50: 1.5rem;
+    --wp--preset--spacing--60: 2.25rem;
+    --wp--preset--spacing--70: 3.38rem;
+    --wp--preset--spacing--80: 5.06rem;
+    --wp--preset--font-size--small: 13px;
+    --wp--preset--font-size--medium: 20px;
+    --wp--preset--font-size--large: 36px;
+    --wp--preset--font-size--x-large: 42px;
+    --wp--style--block-gap: 1rem;
+  }
+
+  /* Вертикальный ритм: отступ между соседними блоками — как space-y-4. */
+  /* Vertical rhythm: spacing between adjacent blocks — like space-y-4. */
+  .wp-content > * + * {
+    margin-top: 1rem;
+  }
+
+  .wp-content :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.3;
+    scroll-margin-top: 5rem; /* якоря не прячутся под sticky-хедер / anchors don't hide under the sticky header */
+  }
+  .wp-content h1 { font-size: 2rem; margin-top: 2.5rem; }
+  .wp-content h2 { font-size: 1.5rem; margin-top: 2rem; }
+  .wp-content h3 { font-size: 1.25rem; margin-top: 1.5rem; }
+  .wp-content h4 { font-size: 1.125rem; margin-top: 1.25rem; }
+  .wp-content :is(h5, h6) { font-size: 1rem; margin-top: 1rem; }
+  .wp-content h6 { color: var(--muted-foreground); }
+
+  .wp-content a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .wp-content :is(ul, ol) { padding-left: 1.5rem; }
+  .wp-content ul { list-style: disc; }
+  .wp-content ol { list-style: decimal; }
+  .wp-content li + li { margin-top: 0.25rem; }
+  .wp-content :is(ul, ol) :is(ul, ol) { margin-top: 0.25rem; }
+  .wp-content ul ul { list-style: circle; }
+  .wp-content dl dt { font-weight: 600; }
+  .wp-content dl dd { margin-left: 1.5rem; }
+
+  .wp-content blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 1rem;
+    font-style: italic;
+  }
+  .wp-content blockquote cite,
+  .wp-content figcaption,
+  .wp-content .wp-caption-text,
+  .wp-content .gallery-caption {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    font-style: normal;
+    color: var(--muted-foreground);
+  }
+
+  .wp-content :is(code, kbd, samp) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.875em;
+    background: var(--muted);
+    border-radius: 0.25rem;
+    padding: 0.1em 0.35em;
+  }
+  .wp-content pre {
+    overflow-x: auto;
+    background: var(--muted);
+    border-radius: var(--radius);
+    padding: 1rem;
+    font-size: 0.875rem;
+  }
+  .wp-content pre code { background: none; padding: 0; }
+
+  .wp-content hr { border: 0; border-top: 1px solid var(--border); margin-block: 2rem; }
+  .wp-content mark { background: oklch(0.9 0.15 95); color: inherit; padding: 0 0.15em; }
+  .wp-content abbr[title] { text-decoration: underline dotted; cursor: help; }
+  .wp-content :is(ins) { text-decoration: none; background: var(--muted); }
+  .wp-content del { color: var(--muted-foreground); }
+  .wp-content :is(sub, sup) { font-size: 0.75em; line-height: 0; }
+  .wp-content address { font-style: italic; }
+
+  /* Таблицы: на узком экране — горизонтальный скролл, а не вылезание. */
+  /* Tables: horizontal scroll on narrow screens instead of overflowing. */
+  .wp-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .wp-content :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .wp-content th { font-weight: 600; background: var(--muted); }
+
+  /* ─── 2. Медиа: ничего не шире колонки ───────────────────── */
+  /* ─── 2. Media: nothing wider than the column ────────────── */
+
+  .wp-content :is(img, video, svg, canvas) {
+    max-width: 100%;
+    height: auto; /* атрибут height="400" иначе растянет картинку / otherwise the height="400" attribute would stretch the image */
+  }
+  .wp-content img { border-radius: calc(var(--radius) * 0.8); }
+  .wp-content :is(iframe, embed, object) { max-width: 100%; }
+  /* Инлайн-ширины от WP (style="width: 1210px") перебивает max-width: он сильнее width. */
+  /* Inline widths from WP (style="width: 1210px") are overridden by max-width: it beats width. */
+  .wp-content :is(figure, .wp-caption, [style*="width"]) { max-width: 100%; }
+
+  /* ─── 3. Классический редактор ───────────────────────────── */
+  /* ─── 3. Classic editor ──────────────────────────────────── */
+
+  /* Выравнивание: alignleft / alignright обтекаются текстом, aligncenter — по центру. */
+  /* Alignment: alignleft / alignright are wrapped by text, aligncenter is centered. */
+  .wp-content .alignleft {
+    float: left;
+    margin: 0.25rem 1.5rem 1rem 0;
+  }
+  .wp-content .alignright {
+    float: right;
+    margin: 0.25rem 0 1rem 1.5rem;
+  }
+  .wp-content .aligncenter {
+    display: block;
+    margin-inline: auto;
+    clear: both;
+  }
+  .wp-content .alignnone { margin-block: 0.5rem; }
+  /* На телефоне обтекание неудобно — ставим всё в колонку. */
+  /* Text wrapping is awkward on phones — stack everything in a column. */
+  @media (max-width: 640px) {
+    .wp-content :is(.alignleft, .alignright) {
+      float: none;
+      margin-inline: auto;
+      display: block;
+    }
+  }
+  /* clearfix: плавающие картинки не «вытекают» за конец контента. */
+  /* clearfix: floated images don't "leak" past the end of the content. */
+  .wp-content::after { content: ""; display: table; clear: both; }
+
+  /* [caption] — <div class="wp-caption" style="width: Npx"> */
+  .wp-content .wp-caption { text-align: center; }
+  .wp-content .wp-caption img { display: block; margin-inline: auto; }
+
+  /* [gallery] — .gallery.gallery-columns-N > .gallery-item */
+  .wp-content .gallery {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(var(--gallery-columns, 3), minmax(0, 1fr));
+  }
+  .wp-content .gallery br { display: none; } /* старые галереи вставляют <br style="clear:both"> / old galleries insert <br style="clear:both"> */
+  .wp-content .gallery-columns-1 { --gallery-columns: 1; }
+  .wp-content .gallery-columns-2 { --gallery-columns: 2; }
+  .wp-content .gallery-columns-3 { --gallery-columns: 3; }
+  .wp-content .gallery-columns-4 { --gallery-columns: 4; }
+  .wp-content .gallery-columns-5 { --gallery-columns: 5; }
+  .wp-content .gallery-columns-6 { --gallery-columns: 6; }
+  .wp-content .gallery-columns-7 { --gallery-columns: 7; }
+  .wp-content .gallery-columns-8 { --gallery-columns: 8; }
+  .wp-content .gallery-columns-9 { --gallery-columns: 9; }
+  @media (max-width: 640px) {
+    .wp-content .gallery { --gallery-columns: 2 !important; }
+  }
+  .wp-content .gallery-item { margin: 0; text-align: center; }
+  .wp-content .gallery-icon img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+  /*
+   * Размеры вставки: size-thumbnail / medium / large / full.
+   * Картинка с width="150" остаётся 150px: мы ограничиваем только max-width,
+   * а width не трогаем — атрибут из редактора WP работает как задумано.
+   * Никаких width: 100% для одиночных картинок (только в галереях и cover).
+   *
+   * Insert sizes: size-thumbnail / medium / large / full.
+   * An image with width="150" stays 150px: we only limit max-width
+   * and leave width alone — the attribute from the WP editor works as intended.
+   * No width: 100% for single images (only in galleries and cover).
+   */
+
+  /* Смайлики WP — инлайн по высоте строки. */
+  /* WP smilies — inline, line-height tall. */
+  .wp-content img.wp-smiley,
+  .wp-content img.emoji {
+    display: inline;
+    height: 1em;
+    width: 1em;
+    margin: 0 0.07em;
+    vertical-align: -0.1em;
+    border-radius: 0;
+  }
+
+  /* <!--more--> и «Читать далее» */
+  /* <!--more--> and "Read more" */
+  .wp-content .more-link { display: inline-block; margin-top: 0.5rem; }
+
+  /* ─── 4. Гутенберг: ширины, выравнивание, типографика, цвета ─── */
+  /* ─── 4. Gutenberg: widths, alignment, typography, colors ─── */
+
+  /* alignwide / alignfull — шире колонки текста (как в темах с theme.json). */
+  /* alignwide / alignfull — wider than the text column (like in themes with theme.json). */
+  .wp-content .alignwide {
+    width: min(calc(100% + 8rem), calc(100vw - 2rem));
+    max-width: none;
+    margin-inline: max(-4rem, calc((100% - 100vw) / 2 + 1rem));
+  }
+  .wp-content .alignfull {
+    width: 100vw;
+    max-width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+  }
+  .wp-content .alignfull img { border-radius: 0; width: 100%; }
+
+  /*
+   * Рядом с сайдбаром колонка текста не по центру экрана — «выход» на 100vw уехал бы за левый край.
+   * Поэтому там wide/full = ширина колонки (как в классических темах с сайдбаром).
+   *
+   * Next to the sidebar the text column isn't centered in the viewport — a 100vw "breakout" would slide
+   * off the left edge. So there wide/full = the column width (like classic themes with a sidebar).
+   */
+  .has-sidebar .wp-content :is(.alignwide, .alignfull) {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+  }
+
+  .wp-content .has-text-align-left { text-align: left; }
+  .wp-content .has-text-align-center { text-align: center; }
+  .wp-content .has-text-align-right { text-align: right; }
+  .wp-content .has-text-align-justify { text-align: justify; }
+
+  /* Пресеты размеров шрифта ядра (has-{slug}-font-size). */
+  /* Core font size presets (has-{slug}-font-size). */
+  .wp-content .has-small-font-size { font-size: 0.8125rem; }
+  .wp-content .has-medium-font-size { font-size: 1.25rem; }
+  .wp-content .has-large-font-size { font-size: 1.75rem; line-height: 1.3; }
+  .wp-content .has-x-large-font-size { font-size: 2.25rem; line-height: 1.2; }
+  .wp-content .has-xx-large-font-size { font-size: 2.75rem; line-height: 1.1; }
+  .wp-content .has-huge-font-size { font-size: 2.625rem; line-height: 1.1; }
+  .wp-content .has-normal-font-size,
+  .wp-content .has-regular-font-size { font-size: 1rem; }
+
+  /* Буквица */
+  /* Drop cap */
+  .wp-content .has-drop-cap:not(:focus)::first-letter {
+    float: left;
+    font-size: 4.5em;
+    line-height: 0.75;
+    font-weight: 700;
+    margin: 0.1em 0.1em 0 0;
+  }
+
+  /* Фон блока: свой отступ, чтобы текст не прилипал к краю. */
+  /* Block background: its own padding so text doesn't stick to the edge. */
+  .wp-content .has-background { padding: 1.25rem 1.5rem; border-radius: var(--radius); }
+  .wp-content p.has-background { padding: 1rem 1.25rem; }
+
+  /* Палитра ядра (has-{color}-color / has-{color}-background-color). */
+  /* Core palette (has-{color}-color / has-{color}-background-color). */
+  .wp-content .has-black-color { color: #000; }
+  .wp-content .has-white-color { color: #fff; }
+  .wp-content .has-cyan-bluish-gray-color { color: #abb8c3; }
+  .wp-content .has-pale-pink-color { color: #f78da7; }
+  .wp-content .has-vivid-red-color { color: #cf2e2e; }
+  .wp-content .has-luminous-vivid-orange-color { color: #ff6900; }
+  .wp-content .has-luminous-vivid-amber-color { color: #fcb900; }
+  .wp-content .has-light-green-cyan-color { color: #7bdcb5; }
+  .wp-content .has-vivid-green-cyan-color { color: #00d084; }
+  .wp-content .has-pale-cyan-blue-color { color: #8ed1fc; }
+  .wp-content .has-vivid-cyan-blue-color { color: #0693e3; }
+  .wp-content .has-vivid-purple-color { color: #9b51e0; }
+  .wp-content .has-black-background-color { background-color: #000; }
+  .wp-content .has-white-background-color { background-color: #fff; }
+  .wp-content .has-cyan-bluish-gray-background-color { background-color: #abb8c3; }
+  .wp-content .has-pale-pink-background-color { background-color: #f78da7; }
+  .wp-content .has-vivid-red-background-color { background-color: #cf2e2e; }
+  .wp-content .has-luminous-vivid-orange-background-color { background-color: #ff6900; }
+  .wp-content .has-luminous-vivid-amber-background-color { background-color: #fcb900; }
+  .wp-content .has-light-green-cyan-background-color { background-color: #7bdcb5; }
+  .wp-content .has-vivid-green-cyan-background-color { background-color: #00d084; }
+  .wp-content .has-pale-cyan-blue-background-color { background-color: #8ed1fc; }
+  .wp-content .has-vivid-cyan-blue-background-color { background-color: #0693e3; }
+  .wp-content .has-vivid-purple-background-color { background-color: #9b51e0; }
+
+  /*
+   * Фон из палитры, а цвет текста автор не задал. В WP это тёмный текст темы (светлая тема),
+   * у нас в тёмной теме текст белый → белое на пастельном фоне не читается.
+   * Поэтому на светлых фонах — тёмный текст, на тёмных (black, vivid-*) — белый. Как контраст в редакторе.
+   *
+   * A palette background, but the author didn't set a text color. In WP that's the theme's dark text (light theme),
+   * while in our dark theme the text is white → white on a pastel background is unreadable.
+   * So: dark text on light backgrounds, white on dark ones (black, vivid-*). Like the contrast in the editor.
+   */
+  .wp-content .has-background:not(.has-text-color) { color: #1e1e1e; }
+  .wp-content :is(
+    .has-black-background-color,
+    .has-vivid-red-background-color,
+    .has-vivid-cyan-blue-background-color,
+    .has-vivid-purple-background-color
+  ):not(.has-text-color) { color: #fff; }
+  .wp-content .has-background:not(.has-text-color) a { color: inherit; }
+
+  /* ─── 5. Гутенберг: блоки ────────────────────────────────── */
+  /* ─── 5. Gutenberg: blocks ───────────────────────────────── */
+
+  /* Картинка */
+  /* Image */
+  .wp-content .wp-block-image { margin-inline: 0; }
+  .wp-content .wp-block-image img { display: block; }
+  .wp-content .wp-block-image.aligncenter,
+  .wp-content .wp-block-image .aligncenter { display: table; margin-inline: auto; }
+  .wp-content .wp-block-image.aligncenter figcaption,
+  .wp-content .wp-block-image .aligncenter > figcaption { display: table-caption; caption-side: bottom; text-align: center; }
+  .wp-content .wp-block-image.is-style-rounded img { border-radius: 9999px; }
+  .wp-content .wp-element-caption { text-align: center; }
+
+  /* Галерея (новая: figure.wp-block-gallery > figure.wp-block-image; старая: ul.blocks-gallery-grid) */
+  /* Gallery (new: figure.wp-block-gallery > figure.wp-block-image; old: ul.blocks-gallery-grid) */
+  .wp-content .wp-block-gallery,
+  .wp-content .blocks-gallery-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(var(--gallery-columns, 3), minmax(0, 1fr));
+    list-style: none;
+    padding: 0;
+  }
+  .wp-content .wp-block-gallery.columns-1 { --gallery-columns: 1; }
+  .wp-content .wp-block-gallery.columns-2 { --gallery-columns: 2; }
+  .wp-content .wp-block-gallery.columns-3 { --gallery-columns: 3; }
+  .wp-content .wp-block-gallery.columns-4 { --gallery-columns: 4; }
+  .wp-content .wp-block-gallery.columns-5 { --gallery-columns: 5; }
+  .wp-content .wp-block-gallery.columns-6 { --gallery-columns: 6; }
+  .wp-content .wp-block-gallery.columns-7 { --gallery-columns: 7; }
+  .wp-content .wp-block-gallery.columns-8 { --gallery-columns: 8; }
+  .wp-content .wp-block-gallery > * { margin: 0 !important; }
+  .wp-content .wp-block-gallery.is-cropped img,
+  .wp-content .blocks-gallery-item img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+  .wp-content .wp-block-gallery > figcaption,
+  .wp-content .blocks-gallery-caption { grid-column: 1 / -1; text-align: center; }
+  @media (max-width: 640px) {
+    .wp-content .wp-block-gallery,
+    .wp-content .blocks-gallery-grid { --gallery-columns: 2 !important; }
+  }
+
+  /* Цитаты */
+  /* Quotes */
+  .wp-content .wp-block-quote.is-style-large,
+  .wp-content .wp-block-quote.is-large { font-size: 1.5rem; border-left-width: 4px; }
+  .wp-content .wp-block-quote.has-text-align-right { border-left: 0; border-right: 3px solid var(--border); padding: 0 1rem 0 0; }
+  .wp-content .wp-block-quote.has-text-align-center { border: 0; padding: 0; }
+  .wp-content .wp-block-pullquote {
+    border-block: 4px solid currentColor;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+  .wp-content .wp-block-pullquote blockquote { border: 0; padding: 0; font-size: 1.5rem; }
+  .wp-content .wp-block-pullquote.alignleft,
+  .wp-content .wp-block-pullquote.alignright { max-width: 50%; }
+
+  /* Колонки и группы */
+  /* Columns and groups */
+  .wp-content .wp-block-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+  }
+  .wp-content .wp-block-column { flex: 1 1 0; min-width: 0; }
+  .wp-content .wp-block-column > * + * { margin-top: 1rem; }
+  .wp-content .wp-block-columns.are-vertically-aligned-center { align-items: center; }
+  .wp-content .wp-block-columns.are-vertically-aligned-bottom { align-items: flex-end; }
+  .wp-content .wp-block-column.is-vertically-aligned-center { align-self: center; }
+  .wp-content .wp-block-column.is-vertically-aligned-bottom { align-self: flex-end; }
+  /* Колонка с заданной шириной (style="flex-basis:33%") — не растягиваем. */
+  /* A column with a set width (style="flex-basis:33%") — don't stretch it. */
+  .wp-content .wp-block-column[style*="flex-basis"] { flex-grow: 0; }
+  @media (max-width: 781px) {
+    /* Как в ядре: на мобильных колонки встают друг под друга. */
+    /* Like in core: on mobile, columns stack on top of each other. */
+    .wp-content .wp-block-columns:not(.is-not-stacked-on-mobile) > .wp-block-column {
+      flex-basis: 100% !important;
+    }
+  }
+  .wp-content .wp-block-group > * + * { margin-top: 1rem; }
+  .wp-content .is-layout-flex { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .wp-content .is-layout-flex > * { margin: 0 !important; }
+  .wp-content .is-layout-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+  .wp-content .is-content-justification-center { justify-content: center; }
+  .wp-content .is-content-justification-right { justify-content: flex-end; }
+  .wp-content .is-content-justification-space-between { justify-content: space-between; }
+  .wp-content .is-vertical { flex-direction: column; align-items: flex-start; }
+
+  /* Кнопки — в стиле shadcn Button */
+  /* Buttons — styled like the shadcn Button */
+  .wp-content .wp-block-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .wp-content .wp-block-button__link,
+  .wp-content .wp-element-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    border-radius: calc(var(--radius) * 0.8);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .wp-content .wp-block-button__link:hover { opacity: 0.9; }
+  .wp-content .is-style-outline > .wp-block-button__link,
+  .wp-content .wp-block-button__link.is-style-outline {
+    background: transparent;
+    color: inherit;
+    border: 1px solid var(--border);
+  }
+  .wp-content .wp-block-button.has-custom-width .wp-block-button__link { width: 100%; }
+  .wp-content .wp-block-button__width-25 { width: calc(25% - 0.5rem); }
+  .wp-content .wp-block-button__width-50 { width: calc(50% - 0.5rem); }
+  .wp-content .wp-block-button__width-75 { width: calc(75% - 0.5rem); }
+  .wp-content .wp-block-button__width-100 { width: 100%; }
+
+  /* Разделитель и отступ */
+  /* Separator and spacer */
+  .wp-content .wp-block-separator { border: 0; border-top: 1px solid var(--border); margin-block: 2rem; }
+  .wp-content .wp-block-separator.is-style-wide { width: 100%; }
+  .wp-content .wp-block-separator:not(.is-style-wide):not(.is-style-dots) { max-width: 6rem; margin-inline: auto; }
+  /* <hr> по умолчанию нулевой высоты — без height:auto точки из ::before не видны (как в block-library WP). */
+  /* An <hr> has zero height by default — without height:auto the ::before dots are invisible (like WP's block-library). */
+  .wp-content .wp-block-separator.is-style-dots { border: 0; text-align: center; height: auto; line-height: 1; overflow: visible; }
+  .wp-content .wp-block-separator.is-style-dots::before { content: "···"; letter-spacing: 2em; font-size: 1.5rem; }
+  .wp-content .wp-block-spacer { clear: both; }
+
+  /* Таблица */
+  /* Table */
+  .wp-content .wp-block-table { overflow-x: auto; margin-inline: 0; }
+  .wp-content .wp-block-table table { display: table; width: 100%; }
+  .wp-content .wp-block-table.is-style-stripes tbody tr:nth-child(odd) { background: var(--muted); }
+  .wp-content .wp-block-table.is-style-stripes :is(th, td) { border-color: transparent; }
+  .wp-content .wp-block-table .has-fixed-layout { table-layout: fixed; }
+
+  /* Код, преформатированный, стихи */
+  /* Code, preformatted, verse */
+  .wp-content .wp-block-code { white-space: pre; }
+  .wp-content .wp-block-preformatted { white-space: pre-wrap; }
+  .wp-content .wp-block-verse { white-space: pre-wrap; font-family: inherit; background: none; padding: 0; }
+
+  /* Эмбеды (YouTube, Vimeo…): адаптивная пропорция */
+  /* Embeds (YouTube, Vimeo…): responsive aspect ratio */
+  .wp-content .wp-block-embed { margin-inline: 0; }
+  .wp-content .wp-block-embed iframe { width: 100%; }
+  .wp-content .wp-embed-aspect-16-9 .wp-block-embed__wrapper iframe { aspect-ratio: 16 / 9; height: auto; }
+  .wp-content .wp-embed-aspect-4-3 .wp-block-embed__wrapper iframe { aspect-ratio: 4 / 3; height: auto; }
+  .wp-content .wp-embed-aspect-21-9 .wp-block-embed__wrapper iframe { aspect-ratio: 21 / 9; height: auto; }
+  .wp-content .wp-embed-aspect-1-1 .wp-block-embed__wrapper iframe { aspect-ratio: 1; height: auto; }
+  .wp-content .wp-embed-aspect-9-16 .wp-block-embed__wrapper iframe { aspect-ratio: 9 / 16; height: auto; }
+  .wp-content .wp-block-video video,
+  .wp-content .wp-block-audio audio { width: 100%; }
+
+  /* Обложка (cover) */
+  /* Cover */
+  .wp-content .wp-block-cover,
+  .wp-content .wp-block-cover-image {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 430px;
+    padding: 2rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    color: #fff;
+  }
+  .wp-content .wp-block-cover__image-background,
+  .wp-content .wp-block-cover__video-background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    border-radius: 0;
+  }
+  .wp-content .wp-block-cover__background,
+  .wp-content .wp-block-cover .has-background-dim:not(.has-background-gradient) {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0.5;
+    padding: 0;
+  }
+  .wp-content .wp-block-cover__inner-container { position: relative; z-index: 1; width: 100%; }
+
+  /* Медиа и текст */
+  /* Media & Text */
+  .wp-content .wp-block-media-text {
+    display: grid;
+    grid-template-columns: 50% 1fr;
+    align-items: center;
+    gap: 2rem;
+  }
+  .wp-content .wp-block-media-text.has-media-on-the-right { grid-template-columns: 1fr 50%; }
+  .wp-content .wp-block-media-text.has-media-on-the-right .wp-block-media-text__media { order: 2; }
+  .wp-content .wp-block-media-text__media img { width: 100%; }
+  @media (max-width: 600px) {
+    .wp-content .wp-block-media-text.is-stacked-on-mobile { grid-template-columns: 1fr; }
+    .wp-content .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__media { order: 0; }
+  }
+
+  /* Файл, details, сноски, «последние записи», соцсети */
+  /* File, details, footnotes, "latest posts", social icons */
+  .wp-content .wp-block-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .wp-content .wp-block-file__button {
+    padding: 0.375rem 0.75rem;
+    border-radius: calc(var(--radius) * 0.8);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .wp-content .wp-block-details summary { cursor: pointer; font-weight: 600; }
+  .wp-content .wp-block-footnotes { font-size: 0.875rem; color: var(--muted-foreground); }
+  .wp-content .wp-block-latest-posts,
+  .wp-content .wp-block-categories,
+  .wp-content .wp-block-archives,
+  .wp-content .wp-block-page-list { list-style: none; padding: 0; }
+  .wp-content .wp-block-latest-posts__post-date { display: block; font-size: 0.8125rem; color: var(--muted-foreground); }
+  .wp-content .wp-block-social-links { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
+  .wp-content .wp-block-social-link svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+
+  /* ─── 5b. Блоки темы (FSE) внутри записи ─────────────────────
+   * Навигация, Query Loop, данные записи. В WP их оживляют стили и JS блочной темы
+   * (Interactivity API), к нам приходит только разметка — оформляем сами.
+   *
+   * ─── 5b. Theme (FSE) blocks inside a post ───────────────────
+   * Navigation, Query Loop, post data. In WP they are brought to life by the block theme's CSS and JS
+   * (Interactivity API); we only get the markup, so we style it ourselves.
+   */
+
+  /* Формы комментариев и вход/выход от WP на фронте бессмысленны (свои комментарии и аккаунт уже есть),
+     а форма ещё и показывает API-пользователя («Logged in as …»). Плагин dk-headless их не рендерит;
+     это страховка для старого плагина.
+     WP comment forms and login/logout make no sense on the frontend (we have our own comments and account),
+     and the form even shows the API user ("Logged in as …"). The dk-headless plugin doesn't render them;
+     this is a fallback for an older plugin. */
+  .wp-content :is(.wp-block-comments, .wp-block-post-comments-form, .wp-block-comments-query-loop, .wp-block-loginout) {
+    display: none;
+  }
+
+  /* Навигация: без JS «бургер» не откроется — показываем пункты сразу, строкой. */
+  /* Navigation: without JS the hamburger can't open — show the items right away, in a row. */
+  .wp-content .wp-block-navigation__responsive-container-open,
+  .wp-content .wp-block-navigation__responsive-container-close,
+  .wp-content .wp-block-navigation__submenu-icon { display: none; }
+  .wp-content .wp-block-navigation__responsive-container,
+  .wp-content .wp-block-navigation__responsive-close,
+  .wp-content .wp-block-navigation__responsive-dialog,
+  .wp-content .wp-block-navigation__responsive-container-content { display: contents; }
+  .wp-content .wp-block-navigation ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wp-content .wp-block-navigation li { margin: 0; }
+  /* Подменю — мелким списком под пунктом. / Submenus — a small list under the item. */
+  .wp-content .wp-block-navigation li ul {
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--border);
+    font-size: 0.875em;
+  }
+  .wp-content .wp-block-navigation a { text-decoration: none; }
+  .wp-content .wp-block-navigation a:hover { text-decoration: underline; }
+
+  /* Query Loop: список записей → карточки в сетке. */
+  /* Query Loop: a list of posts → cards in a grid. */
+  .wp-content .wp-block-post-template {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wp-content .wp-block-post-template > li {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  .wp-content .wp-block-post-template .wp-block-post-title { margin: 0; font-size: 1rem; line-height: 1.4; }
+  .wp-content .wp-block-post-template .wp-block-post-title a { text-decoration: none; }
+  .wp-content .wp-block-post-template .wp-block-post-date { font-size: 0.75rem; color: var(--muted-foreground); }
+  .wp-content .wp-block-post-template .wp-block-post-excerpt { font-size: 0.875rem; color: var(--muted-foreground); }
+  .wp-content .wp-block-post-template .wp-block-post-excerpt__excerpt { margin: 0; }
+  .wp-content .wp-block-post-featured-image img { width: 100%; height: auto; border-radius: calc(var(--radius) - 2px); object-fit: cover; }
+  .wp-content .wp-block-query-pagination { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+
+  /* Данные записи (дата, автор, рубрики) — мелкой подписью. */
+  /* Post data (date, author, terms) — as a small caption. */
+  .wp-content :is(.wp-block-post-date, .wp-block-post-terms, .wp-block-post-author) { font-size: 0.875rem; color: var(--muted-foreground); }
+  .wp-content .wp-block-post-author { display: flex; align-items: center; gap: 0.75rem; }
+  .wp-content :is(.wp-block-avatar, .wp-block-post-author__avatar) img { border-radius: 9999px; }
+  .wp-content .wp-block-post-author__name { margin: 0; font-weight: 600; color: var(--foreground); }
+  .wp-content .wp-block-post-navigation-link { display: inline-block; margin-right: 1.5rem; }
+  .wp-content .wp-block-read-more { display: inline-block; font-weight: 500; }
+  /* Соцссылки: иконки в ряд (SVG от WP, цвет — currentColor). */
+  /* Social links: icons in a row (SVG from WP, color is currentColor). */
+  .wp-content .wp-block-social-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wp-content .wp-block-social-link { margin: 0; }
+  .wp-content .wp-block-social-link a {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .wp-content .wp-block-social-link a:hover { background: var(--primary); color: var(--primary-foreground); }
+  .wp-content .wp-block-social-link svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+
+  /* Календарь: таблица по центру ячеек, ссылки-дни выделены. */
+  /* Calendar: centered table cells, day links highlighted. */
+  .wp-content .wp-block-calendar table { width: 100%; max-width: 22rem; text-align: center; }
+  .wp-content .wp-block-calendar :is(th, td) { padding: 0.25rem; }
+  .wp-content .wp-block-calendar td a { font-weight: 600; color: var(--primary); }
+  .wp-content .wp-block-calendar nav { display: flex; justify-content: space-between; max-width: 22rem; font-size: 0.875rem; }
+
+  /* Блок «Поиск» WP: поле и кнопка в ряд. */
+  /* The WP Search block: field and button in a row. */
+  .wp-content .wp-block-search__inside-wrapper { display: flex; gap: 0.5rem; max-width: 28rem; }
+  .wp-content .wp-block-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--input);
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+  }
+  .wp-content .wp-block-search__button {
+    height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-weight: 500;
+  }
+  .wp-content .wp-block-search__label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
+  .wp-content .wp-block-search__button-inside .wp-block-search__inside-wrapper { padding: 0.25rem; border: 1px solid var(--input); border-radius: var(--radius); }
+  .wp-content .wp-block-search__button-inside .wp-block-search__input { border: 0; }
+
+  /* Название сайта / слоган — как в шапке темы, без подчёркивания. */
+  /* Site title / tagline — like in a theme header, no underline. */
+  .wp-content .wp-block-site-title { font-size: 1.5rem; }
+  .wp-content .wp-block-site-title a { text-decoration: none; }
+  .wp-content .wp-block-site-tagline { color: var(--muted-foreground); }
+
+  /* ─── 6. Служебные классы WP ─────────────────────────────── */
+  /* ─── 6. WP utility classes ──────────────────────────────── */
+
+  /* Текст только для скринридеров (как sr-only в Tailwind). */
+  /* Screen-reader-only text (like sr-only in Tailwind). */
+  .wp-content .screen-reader-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wp-content .sticky { border-left: 3px solid var(--primary); padding-left: 1rem; }
+  .wp-content .bypostauthor { /* маркер комментария автора — стили не нужны / post author comment marker — no styles needed */ }
+  .wp-content .wp-block-post-excerpt__more-link { font-weight: 500; }
+
+  /* ─── 7. Post Formats (single post) ──────────────────────────
+     Класс .format-* ставит PostView — как post_class() в WP.
+
+     The .format-* class is set by PostView — like post_class() in WP. */
+
+  /* Заметка: текст в мягкой рамке, без «статейности». */
+  /* Aside: text in a soft frame, without an "article" feel. */
+  .wp-content.format-aside {
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--muted) 60%, transparent);
+    padding: 1.25rem 1.5rem;
+    font-size: 1.125rem;
+  }
+
+  /* Статус: крупный текст, как пост в соцсети. */
+  /* Status: large text, like a social media post. */
+  .wp-content.format-status {
+    font-size: 1.5rem;
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  /* Цитата: первая цитата — главный элемент записи. */
+  /* Quote: the first quote is the main element of the post. */
+  .wp-content.format-quote > blockquote:first-of-type,
+  .wp-content.format-quote > .wp-block-quote:first-of-type {
+    position: relative;
+    margin: 0 0 2rem;
+    border: 0;
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 2.5rem 2rem 2rem 4rem;
+    font-size: 1.5rem;
+    line-height: 1.35;
+    font-style: italic;
+  }
+  .wp-content.format-quote > blockquote:first-of-type::before,
+  .wp-content.format-quote > .wp-block-quote:first-of-type::before {
+    content: "“";
+    position: absolute;
+    top: 0.25rem;
+    left: 1.25rem;
+    font-size: 5rem;
+    line-height: 1;
+    opacity: 0.35;
+    font-style: normal;
+  }
+  /* Ссылки в цитате (автор в <cite>) — цветом текста: фон уже цвета primary. */
+  /* Links in a quote (author in <cite>) use the text color: the background is already primary. */
+  .wp-content.format-quote > blockquote:first-of-type a { color: inherit; text-decoration-color: currentColor; }
+  .wp-content.format-quote > blockquote:first-of-type :is(cite, footer) {
+    display: block;
+    color: inherit;
+    margin-top: 1rem;
+    font-size: 0.95rem;
+    font-style: normal;
+    opacity: 0.8;
+  }
+
+  /* Ссылка: первая ссылка — большая кнопка-карточка «перейти». */
+  /* Link: the first link is a large "go" button-card. */
+  .wp-content.format-link > p:first-child > a:only-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    padding: 0.75rem 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .wp-content.format-link > p:first-child > a:only-child::after { content: "↗"; }
+  .wp-content.format-link > p:first-child > a:only-child:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Чат: реплики пузырями, имя говорящего — выделено (разметку добавляет markChatSpeakers). */
+  /* Chat: lines as bubbles, the speaker's name highlighted (markup added by markChatSpeakers). */
+  .wp-content.format-chat > p {
+    margin: 0 0 0.5rem;
+    width: fit-content;
+    max-width: 85%;
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    background: var(--muted);
+    padding: 0.5rem 0.875rem;
+  }
+  .wp-content.format-chat > p:nth-of-type(even) {
+    margin-left: auto;
+    border-radius: 1rem 1rem 0.25rem 1rem;
+    background: color-mix(in oklab, var(--primary) 12%, var(--muted));
+  }
+  .wp-content.format-chat .chat-speaker {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* Изображение / галерея: медиа на всю колонку, без «воздуха» вокруг. */
+  /* Image / gallery: media spans the whole column, no "air" around it. */
+  .wp-content.format-image img,
+  .wp-content.format-image .wp-caption { border-radius: var(--radius); }
+
+  /* Видео / аудио: плеер на всю ширину, видео 16:9. */
+  /* Video / audio: full-width player, 16:9 video. */
+  .wp-content.format-video iframe,
+  .wp-content.format-video video {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius);
+  }
+  .wp-content.format-audio audio { width: 100%; }
+}
+
+/*
+ * ВНЕ @layer — специально. Классы WP size-full / size-large… совпадают по имени
+ * с утилитами Tailwind (.size-full { width: 100%; height: 100% }), а утилиты
+ * лежат в слое выше нашего components. Стили без слоя сильнее любого слоя,
+ * поэтому возвращаем картинке её размер из атрибутов width/height редактора WP:
+ * картинка с width="150" остаётся 150px и не растягивается на всю колонку.
+ *
+ * OUTSIDE @layer — on purpose. WP classes size-full / size-large… share names
+ * with Tailwind utilities (.size-full { width: 100%; height: 100% }), and the utilities
+ * live in a layer above our components. Unlayered styles beat any layer,
+ * so we give the image back its size from the WP editor's width/height attributes:
+ * an image with width="150" stays 150px and doesn't stretch across the whole column.
+ */
+.wp-content img[class*="size-"] {
+  width: auto;
+  height: auto;
+}
+
+/*
+ * Исключение из правила выше: в «Медиа и текст» картинка заполняет свою колонку (как в ядре WP),
+ * иначе width: auto сжимает её до ширины из атрибута sizes. Тоже вне слоя — чтобы перебить правило выше.
+ *
+ * An exception to the rule above: in "Media & Text" the image fills its column (as in WP core),
+ * otherwise width: auto shrinks it to the sizes attribute width. Also unlayered — to beat the rule above.
+ */
+.wp-content .wp-block-media-text__media img[class*="size-"] {
+  width: 100%;
+}

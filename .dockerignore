@@ -1,0 +1,24 @@
+# Всё, что не нужно для сборки фронта (и секреты — они монтируются через --secret).
+# Everything not needed to build the frontend (and secrets — they are mounted via --secret).
+node_modules
+.next
+.git
+.env*
+!.env.example
+coverage
+__tests__
+wordpress
+test-accounts.local.json
+*.md
+!README.md
+Dockerfile
+docker-compose.yml
+.claude
+# Тесты, CI и артефакты Playwright — в образе не нужны. / Tests, CI and Playwright artifacts aren't needed in the image.
+e2e
+playwright.config.ts
+test-results
+playwright-report
+.github
+.nvmrc
+.wp-env.json

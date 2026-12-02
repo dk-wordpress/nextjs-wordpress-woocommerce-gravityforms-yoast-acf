@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+!.env.example
+
+
+# тестовые учётные данные (локально)
+test-accounts.local.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Плагин WP (отдельный репозиторий) — сюда его кладёт ночной CI / WP plugin (separate repo) — nightly CI checkout
+/.plugin/
+
+# локальные env-копии (на всякий случай поверх .env*) / local env copies
+.env.local.*

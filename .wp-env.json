@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/wp-env.json",
+  "core": null,
+  "phpVersion": "8.3",
+  "plugins": [
+    "./.plugin/dk-headless",
+    "https://downloads.wordpress.org/plugin/woocommerce.latest-stable.zip",
+    "https://downloads.wordpress.org/plugin/wp-graphql.latest-stable.zip",
+    "https://downloads.wordpress.org/plugin/wordpress-seo.latest-stable.zip",
+    "https://downloads.wordpress.org/plugin/add-wpgraphql-seo.latest-stable.zip"
+  ],
+  "port": 8888,
+  "testsPort": 8889,
+  "config": {
+    "WP_DEBUG": true,
+    "HEADLESS_FRONTEND_URL": "http://localhost:3000"
+  }
+}

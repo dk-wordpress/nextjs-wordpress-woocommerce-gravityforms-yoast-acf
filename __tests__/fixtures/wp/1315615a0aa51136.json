@@ -1,0 +1,7 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=UTF-8"
+ },
+ "body": "{\"data\":{\"readingSettings\":{\"showOnFront\":\"posts\",\"pageOnFront\":0,\"pageForPosts\":0,\"postsPerPage\":9,\"blogPublic\":false}},\"extensions\":{\"debug\":[{\"type\":\"DEBUG_LOGS_INACTIVE\",\"message\":\"GraphQL Debug logging is not active. To see debug logs, GRAPHQL_DEBUG must be enabled.\"}]}}"
+}

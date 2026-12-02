@@ -1,0 +1,8 @@
+{
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=UTF-8",
+  "link": "<http://headless.local/wp-json/>; rel=\"https://api.w.org/\""
+ },
+ "body": "{\"name\":\"Headless Demo\",\"description\":\"Headless WordPress + Next.js\",\"url\":\"http:\\/\\/headless.local\",\"gmt_offset\":\"0\",\"timezone_string\":\"\",\"site_icon_url\":\"\",\"date_format\":\"F j, Y\",\"time_format\":\"g:i a\",\"start_of_week\":1,\"locale\":\"en_US\"}"
+}
