@@ -13,6 +13,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Токен GITHUB_TOKEN — только чтение: CI ничего не пишет в репозиторий.
+# GITHUB_TOKEN is read-only: CI writes nothing to the repository.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest

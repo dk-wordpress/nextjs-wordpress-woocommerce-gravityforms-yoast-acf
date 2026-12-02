@@ -77,7 +77,7 @@ export interface GfForm {
  * cacheTag lets you invalidate it on demand, like delete_transient().
  */
 export async function getGravityForm(id: number): Promise<GfForm | null> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, formTag(id));
   cacheLife("minutes");
   const res = await wpFetch(`${WP_URL}/wp-json/headless/v1/forms/${id}`, {

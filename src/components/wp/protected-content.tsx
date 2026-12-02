@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
-import { postPassCookie } from "@/lib/wp/post-password";
+import { openPostPassword, postPassCookie } from "@/lib/wp/post-password";
 import { fetchProtectedContent } from "@/lib/wp/rest";
 
 import { PostPasswordForm } from "./post-password-form";
@@ -25,7 +25,7 @@ export async function ProtectedContent({
   /** Render-prop: что показать с полученным контентом. / Render prop: what to show with the fetched content. */
   children: (html: string) => ReactNode;
 }) {
-  const password = (await cookies()).get(postPassCookie(postId))?.value;
+  const password = openPostPassword(postId, (await cookies()).get(postPassCookie(postId))?.value) ?? undefined;
   const html = password ? await fetchProtectedContent(postId, password) : null;
   if (html === null) return <PostPasswordForm postId={postId} path={path} />;
   return children(html);

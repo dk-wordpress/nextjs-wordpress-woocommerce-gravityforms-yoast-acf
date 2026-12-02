@@ -41,6 +41,16 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build") return;
+  // Без TRUSTED_IP_HEADER IP берётся из X-Forwarded-For — его может подделать клиент, если перед Next нет прокси.
+  // Тогда лимиты попыток входа по IP обходятся. Задайте заголовок своей платформы.
+  // Without TRUSTED_IP_HEADER the IP comes from X-Forwarded-For — a client can fake it if no proxy sits in front
+  // of Next, and per-IP login limits are bypassed. Set your platform's header.
+  if (process.env.NODE_ENV === "production" && !process.env.TRUSTED_IP_HEADER) {
+    console.warn(JSON.stringify({
+      level: "warn",
+      msg: "TRUSTED_IP_HEADER is not set: client IPs come from X-Forwarded-For (set cf-connecting-ip, x-vercel-forwarded-for or x-real-ip)",
+    }));
+  }
   void (async () => {
     try {
       const { contractProblems, fetchPluginMeta } = await import("@/lib/wp/contract");

@@ -13,6 +13,11 @@ on:
     - cron: "0 3 * * *"
   workflow_dispatch:
 
+# Токен GITHUB_TOKEN — только чтение: CI ничего не пишет в репозиторий.
+# GITHUB_TOKEN is read-only: CI writes nothing to the repository.
+permissions:
+  contents: read
+
 jobs:
   real-wp:
     runs-on: ubuntu-latest

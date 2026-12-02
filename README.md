@@ -91,7 +91,7 @@ SITE_URL="http://localhost:3000"           # Public URL of this site (canonical,
 REVALIDATE_SECRET=""                       # Same as "Webhook secret" in WP → Settings → Headless
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=""          # Cloudflare Turnstile site key (empty = off)
 TURNSTILE_SECRET_KEY=""                    # Cloudflare Turnstile secret key
-TRUSTED_IP_HEADER=""                       # Real client IP header: cf-connecting-ip, x-vercel-forwarded-for, x-real-ip
+TRUSTED_IP_HEADER=""                       # Real client IP header set by your proxy: cf-connecting-ip, x-vercel-forwarded-for, x-real-ip (never raw x-forwarded-for)
 STAFF_TOKEN_SECRET=""                      # Optional admin-bar secret (= HEADLESS_STAFF_SECRET in wp-config)
 TURNSTILE_DISABLED=""                      # "true" to run production without Turnstile on purpose
 PAYMENT_REDIRECT_HOSTS=""                  # Extra payment gateway hosts for the post-checkout redirect

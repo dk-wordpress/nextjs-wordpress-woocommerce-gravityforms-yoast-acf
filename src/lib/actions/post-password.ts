@@ -11,7 +11,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { postPassCookie } from "@/lib/wp/post-password";
+import { postPassCookie, sealPostPassword } from "@/lib/wp/post-password";
 import { fetchProtectedContent } from "@/lib/wp/rest";
 import { safePath, secureCookies } from "@/lib/security/safe-path";
 import { TURNSTILE_ERROR, verifyTurnstile } from "@/lib/security/turnstile";
@@ -37,8 +37,9 @@ export async function unlockPostAction(
   const content = await fetchProtectedContent(postId, password);
   if (content === null) return { error: "Incorrect password. Please try again." };
 
-  (await cookies()).set(postPassCookie(postId), password, {
-    httpOnly: true, // JS страницы пароль не прочитает / page JS can't read the password
+  // В cookie — зашифрованный пароль, не открытый текст. / The cookie holds the encrypted password, not plain text.
+  (await cookies()).set(postPassCookie(postId), sealPostPassword(postId, password), {
+    httpOnly: true, // JS страницы cookie не прочитает / page JS can't read the cookie
     sameSite: "lax",
     secure: secureCookies(),
     path: "/",

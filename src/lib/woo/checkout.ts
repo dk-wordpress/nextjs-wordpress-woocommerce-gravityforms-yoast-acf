@@ -121,7 +121,7 @@ async function fetchCheckoutSettings(): Promise<CheckoutSettings> {
 
 /** Кэш на минуты: страны и способы оплаты меняются редко, тег "woo" — общий сброс магазина. / Cached for minutes: countries and payment methods rarely change; the "woo" tag purges the whole store. */
 export async function getCheckoutSettings(): Promise<WpResult<CheckoutSettings>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.woo);
   const result = await attempt("Checkout settings", FALLBACK_SETTINGS, fetchCheckoutSettings);
   return withLifetime(result);

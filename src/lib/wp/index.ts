@@ -144,8 +144,16 @@ export function withLifetime<T>(result: WpResult<T>): WpResult<T> {
   return result;
 }
 
+// Кэш данных WP — "use cache: remote": общий для всех серверов (на Vercel — их Runtime Cache), а не память
+// одной serverless-функции, которая гаснет после запроса. Иначе почти каждая новая страница снова ходит в WP.
+// Поиск и фильтры (cachedPosts) остаются "use cache": у них слишком много уникальных ключей, общий кэш не поможет.
+// Локально (next dev/start без cacheHandlers) remote — тот же кэш в памяти, разницы нет.
+// WP data cache — "use cache: remote": shared by all servers (on Vercel — its Runtime Cache), not the memory
+// of one serverless function that dies after the request. Otherwise almost every new page hits WP again.
+// Search and filters (cachedPosts) stay "use cache": too many unique keys for a shared cache to help.
+// Locally (next dev/start without cacheHandlers) remote is the same in-memory cache — no difference.
 async function cachedSiteSettings(api: WpApi): Promise<WpResult<SiteSettings>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.settings);
   const result = await attempt("Site settings", FALLBACK_SETTINGS, () =>
     sources[api].getSiteSettings(),
@@ -157,7 +165,7 @@ async function cachedMenu(
   api: WpApi,
   location: MenuLocation,
 ): Promise<WpResult<MenuItem[]>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.menus);
   const result = await attempt(`Menu "${location}"`, [], () =>
     sources[api].getMenu(location),
@@ -166,7 +174,7 @@ async function cachedMenu(
 }
 
 async function cachedThemeOptions(api: WpApi): Promise<WpResult<ThemeOptions>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.settings);
   const result = await attempt("Theme options", FALLBACK_THEME_OPTIONS, () =>
     sources[api].getThemeOptions(),
@@ -216,7 +224,7 @@ const FALLBACK_READING: ReadingSettings = {
 async function cachedReadingSettings(
   api: WpApi,
 ): Promise<WpResult<ReadingSettings>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.settings);
   const result = await attempt("Reading settings", FALLBACK_READING, () =>
     sources[api].getReadingSettings(),
@@ -251,7 +259,7 @@ async function cachedPosts(
 // ── Базы URL (Постоянные ссылки) ──
 // ── URL bases (Permalinks) ──
 async function cachedRouting(): Promise<WpResult<Routing>> {
-  "use cache";
+  "use cache: remote";
   // wp-settings: смена «Постоянных ссылок» в WP сбрасывает этот кэш вебхуком. / Changing Permalinks in WP drops this cache via the webhook.
   cacheTag(TAG.wp, TAG.settings);
   return withLifetime(await attempt("URL bases", DEFAULT_ROUTING, fetchRouting));
@@ -287,7 +295,7 @@ const EMPTY_LIST: PostList = { posts: [], page: 1, totalPages: 0, hasNextPage: f
 // ── Свои типы записей и таксономии (CPT) — всегда через REST ──
 // ── Custom post types and taxonomies (CPT) — always over REST ──
 async function cachedContentItem(restBase: string, path: string): Promise<WpResult<WpPost | null>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   return withLifetime(await attempt(`${restBase} "${path}"`, null, () => fetchContentItem(restBase, path)));
 }
@@ -298,7 +306,7 @@ async function cachedContentList(
   perPage: number,
   term?: { restBase: string; id: number },
 ): Promise<WpResult<PostList>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   return withLifetime(
     await attempt(`${restBase} list`, EMPTY_LIST, () => fetchContentList(restBase, page, perPage, term)),
@@ -306,7 +314,7 @@ async function cachedContentList(
 }
 
 async function cachedCustomTerm(restBase: string, path: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   return withLifetime(await attempt(`${restBase} term "${path}"`, null, () => fetchCustomTerm(restBase, path)));
 }
@@ -362,7 +370,7 @@ async function cachedPage(
   api: WpApi,
   by: { id: number } | { path: string },
 ): Promise<WpResult<WpPage | null>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   const label = "id" in by ? `Page #${by.id}` : `Page "${by.path}"`;
   const result = await attempt(label, null, () => sources[api].getPage(by));
@@ -380,7 +388,7 @@ async function cachedPost(
   api: WpApi,
   path: string,
 ): Promise<WpResult<WpPost | null>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   const result = await attempt(`Post "${path}"`, null, () =>
     sources[api].getPost(path),
@@ -398,7 +406,7 @@ async function cachedTerm(
   taxonomy: Taxonomy,
   path: string,
 ): Promise<WpResult<WpTerm | null>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   const result = await attempt(`Term "${path}"`, null, () =>
     sources[api].getTerm(taxonomy, path),
@@ -407,7 +415,7 @@ async function cachedTerm(
 }
 
 async function cachedAuthor(api: WpApi, slug: string): Promise<WpResult<WpAuthor | null>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   const result = await attempt(`Author "${slug}"`, null, () => sources[api].getAuthor(slug));
   return withLifetime(result);
@@ -437,7 +445,7 @@ async function cachedComments(
   postId: number,
   page: number,
 ): Promise<WpResult<CommentThread | null>> {
-  "use cache";
+  "use cache: remote";
   // cacheTag — «ярлык» записи кэша, как группа в wp_cache_set( $key, $data, $group ).
   // cacheTag is a "label" on a cache entry, like the group in wp_cache_set( $key, $data, $group ).
   // updateTag(commentsTag(id)) в Server Action сбросит все страницы обсуждения разом.
@@ -466,7 +474,7 @@ export function submitComment(input: CommentInput): Promise<CommentSubmitResult>
 // ── Term lists (sidebar widgets) ───────────────────────
 
 async function cachedTerms(api: WpApi, taxonomy: Taxonomy): Promise<WpResult<TermListItem[]>> {
-  "use cache";
+  "use cache: remote";
   cacheTag(TAG.wp, TAG.content);
   const label = taxonomy === "category" ? "Categories" : "Tag cloud";
   const result = await attempt(label, [], () => sources[api].getTerms(taxonomy));

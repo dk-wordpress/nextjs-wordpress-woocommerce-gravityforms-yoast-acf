@@ -67,7 +67,7 @@ async function cached<T>(label: string, fallback: T, fn: () => Promise<T>): Prom
 }
 
 export async function getCurrency(): Promise<WpResult<Currency | null>> {
-  "use cache";
+  "use cache: remote";
   return cached("Store currency", null, fetchCurrency);
 }
 
@@ -108,17 +108,17 @@ export async function getCollectionData(
 }
 
 export async function getProductCategories(): Promise<WpResult<ProductCategory[]>> {
-  "use cache";
+  "use cache: remote";
   return cached("Product categories", [], fetchCategories);
 }
 
 export async function getProductTags(): Promise<WpResult<ProductTag[]>> {
-  "use cache";
+  "use cache: remote";
   return cached("Product tags", [], fetchTags);
 }
 
 export async function getProductAttributes(): Promise<WpResult<ProductAttribute[]>> {
-  "use cache";
+  "use cache: remote";
   return cached("Product attributes", [], fetchAttributes);
 }
 
@@ -126,12 +126,12 @@ export async function getProductWidget(
   kind: "on_sale" | "featured" | "top_rated",
   limit = 4,
 ): Promise<WpResult<ProductSummary[]>> {
-  "use cache";
+  "use cache: remote";
   return cached(`Products widget "${kind}"`, [], () => fetchProductWidget(kind, limit));
 }
 
 export async function getRecentReviews(limit = 4): Promise<WpResult<ProductReview[]>> {
-  "use cache";
+  "use cache: remote";
   return cached("Recent reviews", [], () => fetchReviews(limit));
 }
 
@@ -140,7 +140,7 @@ export async function getRecentReviews(limit = 4): Promise<WpResult<ProductRevie
 export { PRODUCT_BASE } from "./store-api";
 
 async function cachedProduct(slug: string): Promise<WpResult<ProductDetail | null>> {
-  "use cache";
+  "use cache: remote";
   // Тег конкретного товара: вебхук product.updated сбросит только его страницу.
   // A per-product tag: the product.updated webhook purges only that product's page.
   cacheTag(productTag(slug));
@@ -155,12 +155,12 @@ export function getProduct(slug: string): Promise<WpResult<ProductDetail | null>
 }
 
 export async function getRelatedProducts(productId: number, limit = 4): Promise<WpResult<ProductSummary[]>> {
-  "use cache";
+  "use cache: remote";
   return cached("Related products", [], () => fetchRelatedProducts(productId, limit));
 }
 
 export async function getProductReviews(productId: number): Promise<WpResult<ProductReviewFull[]>> {
-  "use cache";
+  "use cache: remote";
   // Тот же тег, что у комментариев: отправка отзыва (submitCommentAction) сбросит этот кэш.
   // Same tag as comments: submitting a review (submitCommentAction) purges this cache.
   cacheTag(commentsTag(productId));
