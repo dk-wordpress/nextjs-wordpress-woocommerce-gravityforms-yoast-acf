@@ -71,6 +71,7 @@ import {
   POSTS_CURSOR_QUERY,
   POSTS_COUNT_QUERY,
   POSTS_TOTAL_QUERY,
+  STICKY_IDS_QUERY,
   POSTS_QUERY,
   SEARCH_QUERY,
   toSearchQuery,
@@ -147,6 +148,12 @@ async function gql<
  * Total number of posts. The dk-headless plugin adds pageInfo.total (found_posts from WP_Query) —
  * one light request. Without the plugin WPGraphQL has no total: then we count by paging ids 100 at a time.
  */
+/** Закреплённые записи (sticky_posts) — один лёгкий запрос. / Sticky posts — one light query. */
+async function stickyIds(): Promise<Set<number>> {
+  const data = await gql<{ posts: { nodes: { databaseId: number }[] } }, Record<string, never>>(STICKY_IDS_QUERY, {});
+  return new Set(data.posts.nodes.map((n) => n.databaseId));
+}
+
 async function countPosts(where: ReturnType<typeof toWhere>): Promise<number> {
   try {
     const query = where?.contentTypes ? toSearchQuery(POSTS_TOTAL_QUERY) : POSTS_TOTAL_QUERY;
@@ -311,6 +318,8 @@ export const graphqlSource: WpSource = {
     // Подсчёт идёт параллельно с загрузкой страницы — не удлиняет ответ.
     // Counting runs in parallel with loading the page — it doesn't lengthen the response.
     const totalPromise = countPosts(where);
+    const stickyPromise = stickyIds();
+    stickyPromise.catch(() => {});
     // Если загрузка страницы упадёт раньше, ошибка подсчёта не должна стать «unhandled rejection».
     // If loading the page fails first, the counting error must not become an "unhandled rejection".
     totalPromise.catch(() => {});
@@ -341,11 +350,12 @@ export const graphqlSource: WpSource = {
       where,
     });
 
+    const sticky = await stickyPromise.catch(() => new Set<number>());
     return {
       posts: posts.nodes.map((n): PostSummary => ({
         id: n.databaseId,
         slug: n.slug ?? "",
-        sticky: Boolean(n.isSticky),
+        sticky: sticky.has(n.databaseId),
         ...toTitles(n.title),
         ...toExcerpt(
           // У страницы нет отрывка — автоотрывок из контента. / A page has no excerpt — an auto excerpt from content.

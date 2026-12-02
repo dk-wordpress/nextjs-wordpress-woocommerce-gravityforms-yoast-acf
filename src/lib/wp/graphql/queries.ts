@@ -129,6 +129,20 @@ export const POSTS_COUNT_QUERY = /* GraphQL */ `
   }
 `;
 
+// id закреплённых записей. Поле isSticky у каждой записи не берём: WPGraphQL падает на нём у запароленной
+// записи («Internal server error») — и вместе с ней весь список рубрики/метки.
+// IDs of sticky posts. We don't ask isSticky per post: WPGraphQL crashes on it for a password-protected
+// post ("Internal server error") — taking the whole category/tag list down with it.
+export const STICKY_IDS_QUERY = /* GraphQL */ `
+  query StickyIds {
+    posts(first: 100, where: { isSticky: true }) {
+      nodes {
+        databaseId
+      }
+    }
+  }
+`;
+
 export const POSTS_TOTAL_QUERY = /* GraphQL */ `
   query PostsTotal($where: RootQueryToPostConnectionWhereArgs) {
     posts(first: 1, where: $where) {
@@ -170,7 +184,6 @@ export const POSTS_QUERY = /* GraphQL */ `
         title
         excerpt
         content
-        isSticky
         postFormats {
           nodes {
             slug
@@ -225,7 +238,6 @@ export const SEARCH_QUERY = /* GraphQL */ `
           title
           excerpt
           content
-          isSticky
           postFormats {
             nodes {
               slug

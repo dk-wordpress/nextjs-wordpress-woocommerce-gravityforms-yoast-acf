@@ -96,7 +96,6 @@ export interface PostsData {
       excerpt: string | null;
       content: string | null;
       postFormats: { nodes: { slug: string }[] } | null;
-      isSticky?: boolean | null;
       featuredImage: FeaturedImage;
       categories: { nodes: TermRefNode[] } | null;
       tags: { nodes: TermRefNode[] } | null;
