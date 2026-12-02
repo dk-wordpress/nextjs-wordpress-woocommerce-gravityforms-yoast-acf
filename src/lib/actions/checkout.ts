@@ -16,6 +16,8 @@ import { redirect } from "next/navigation";
 import { cartApi } from "@/lib/woo/cart";
 import { pickAddress } from "@/lib/woo/address";
 import { placeOrder, rememberOrder, type ShippingAddress } from "@/lib/woo/checkout";
+import { extraPaymentHosts, paymentRedirect } from "@/lib/woo/payment-redirect";
+import { WP_URL } from "@/lib/wp/config";
 import { WpRequestError } from "@/lib/wp/errors";
 import { TURNSTILE_ERROR, verifyTurnstile } from "@/lib/security/turnstile";
 import { allowAction } from "@/lib/security/limit-action";
@@ -54,6 +56,7 @@ export async function placeOrderAction(_prev: CheckoutFormState, form: FormData)
   }
 
   let orderId: number;
+  let payUrl: string | null = null;
   try {
     const order = await placeOrder({
       billing,
@@ -68,6 +71,9 @@ export async function placeOrderAction(_prev: CheckoutFormState, form: FormData)
     // Покупатель вошёл → Store API уже оформил заказ от его имени (X-Customer-Token), привязывать не нужно.
     // Customer is logged in → the Store API already placed the order as them (X-Customer-Token), no need to attach it.
     orderId = order.id;
+    // Онлайн-шлюз (PayPal, Stripe 3-D Secure) прислал адрес оплаты → туда, а не на «Заказ принят».
+    // An online gateway (PayPal, Stripe 3-D Secure) sent a payment URL → go there, not to "Order received".
+    payUrl = paymentRedirect(order.redirectUrl, WP_URL, extraPaymentHosts());
   } catch (err) {
     console.warn("[checkout]", (err as Error).message);
     const message =
@@ -78,7 +84,7 @@ export async function placeOrderAction(_prev: CheckoutFormState, form: FormData)
   }
   // redirect() бросает специальное исключение — поэтому вне try/catch.
   // redirect() throws a special exception — hence outside try/catch.
-  redirect(`/checkout/order-received/${orderId}`);
+  redirect(payUrl ?? `/checkout/order-received/${orderId}`);
 }
 
 /**

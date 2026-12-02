@@ -26,6 +26,9 @@ import { RATE_LIMIT_ERROR } from "@/lib/security/rate-limit";
 export type CartActionResult = { ok: true; count: number } | { ok: false; message: string };
 
 async function run(fn: () => ReturnType<typeof cartApi.add>): Promise<CartActionResult> {
+  // Каждое действие с корзиной — запрос к WP: ограничиваем частоту, чтобы скрипт не завалил сайт.
+  // Every cart action is a request to WP: rate-limit it so a script can't flood the site.
+  if (!(await allowAction("cart"))) return { ok: false, message: RATE_LIMIT_ERROR };
   try {
     const cart = await fn();
     // refresh() — перерисовать текущую страницу на сервере (данные корзины не кэшируются).
@@ -43,6 +46,11 @@ async function run(fn: () => ReturnType<typeof cartApi.add>): Promise<CartAction
     return { ok: false, message };
   }
 }
+
+/** Ключ строки корзины WooCommerce — md5 (32 hex). / A WooCommerce cart item key is an md5 (32 hex). */
+const cartKey = (k: unknown) => (typeof k === "string" && /^[a-f0-9]{32}$/.test(k) ? k : null);
+/** Максимум позиций сгруппированного товара за раз. / Max grouped product items per call. */
+const MAX_GROUPED = 50;
 
 const positiveInt = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? (n as number) : null);
 
@@ -68,7 +76,14 @@ export type GroupedAddResult =
  * instead of aborting: whatever we could add is added, the rest gets a message.
  */
 export async function addGroupedToCart(items: { id: number; name: string; quantity: number }[]): Promise<GroupedAddResult> {
-  const valid = items.filter((i) => positiveInt(i.id) && positiveInt(i.quantity));
+  // Аргументы Server Action — пользовательский ввод: проверяем тип, режем длину, убираем дубли.
+  // Server Action arguments are user input: check the type, cap the length, drop duplicates.
+  if (!Array.isArray(items) || items.length > MAX_GROUPED) return { ok: false, message: "Invalid products." };
+  if (!(await allowAction("cart"))) return { ok: false, message: RATE_LIMIT_ERROR };
+  const seen = new Set<number>();
+  const valid = items
+    .filter((i) => i && typeof i === "object" && positiveInt(i.id) && positiveInt(i.quantity) && !seen.has(i.id) && seen.add(i.id))
+    .map((i) => ({ id: i.id, quantity: i.quantity, name: typeof i.name === "string" ? i.name.slice(0, 200) : "Product" }));
   if (valid.length === 0) {
     return { ok: false, message: "Please choose the quantity of items you wish to add to your cart…" };
   }
@@ -93,19 +108,22 @@ export async function addGroupedToCart(items: { id: number; name: string; quanti
 }
 
 export async function updateCartItem(key: string, quantity: number): Promise<CartActionResult> {
-  if (!key || !Number.isInteger(quantity) || quantity < 0) return { ok: false, message: "Invalid quantity." };
+  const k = cartKey(key);
+  if (!k || !Number.isInteger(quantity) || quantity < 0 || quantity > 10_000) return { ok: false, message: "Invalid quantity." };
   // 0 штук = удалить строку (как в WooCommerce).
   // 0 items = remove the line (as in WooCommerce).
-  return run(() => (quantity === 0 ? cartApi.remove(key) : cartApi.update(key, quantity)));
+  return run(() => (quantity === 0 ? cartApi.remove(k) : cartApi.update(k, quantity)));
 }
 
 export async function removeCartItem(key: string): Promise<CartActionResult> {
-  return run(() => cartApi.remove(key));
+  const k = cartKey(key);
+  if (!k) return { ok: false, message: "Invalid cart item." };
+  return run(() => cartApi.remove(k));
 }
 
 /** Для формы купона (useActionState): (prev, formData). / For the coupon form (useActionState): (prev, formData). */
 export async function applyCouponAction(_prev: CartActionResult | null, form: FormData): Promise<CartActionResult> {
-  const code = String(form.get("coupon") ?? "").trim();
+  const code = String(form.get("coupon") ?? "").trim().slice(0, 100);
   if (!code) return { ok: false, message: "Please enter a coupon code." };
   // Перебор кодов купонов. / Coupon code guessing.
   if (!(await allowAction("coupon"))) return { ok: false, message: RATE_LIMIT_ERROR };
@@ -113,5 +131,6 @@ export async function applyCouponAction(_prev: CartActionResult | null, form: Fo
 }
 
 export async function removeCoupon(code: string): Promise<CartActionResult> {
+  if (typeof code !== "string" || !code || code.length > 100) return { ok: false, message: "Invalid coupon." };
   return run(() => cartApi.removeCoupon(code));
 }

@@ -26,8 +26,12 @@ export const STAFF_COOKIE = "wp_staff";
 /** Не httpOnly: клиенту — «есть ли смысл спрашивать /api/admin-bar». / Not httpOnly: tells the client whether to ask /api/admin-bar. */
 export const STAFF_UI_COOKIE = "wp_staff_ui";
 
+// Свой секрет STAFF_TOKEN_SECRET (= HEADLESS_STAFF_SECRET в wp-config.php) лучше: утечка секрета вебхука
+// тогда не даёт подделать бар. Без него — как раньше, из REVALIDATE_SECRET.
+// Its own STAFF_TOKEN_SECRET (= HEADLESS_STAFF_SECRET in wp-config.php) is better: leaking the webhook secret
+// then doesn't allow forging the bar. Without it — as before, from REVALIDATE_SECRET.
 function key(): string | null {
-  const secret = process.env.REVALIDATE_SECRET;
+  const secret = process.env.STAFF_TOKEN_SECRET || process.env.REVALIDATE_SECRET;
   return secret ? createHmac("sha256", secret).update("headless-staff-bar").digest("hex") : null;
 }
 

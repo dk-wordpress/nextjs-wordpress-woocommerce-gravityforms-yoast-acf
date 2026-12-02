@@ -25,6 +25,9 @@ const schema = z
     REVALIDATE_SECRET: optional.pipe(z.string().min(16, "REVALIDATE_SECRET: at least 16 characters").optional()),
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional,
     TURNSTILE_SECRET_KEY: optional,
+    PAYMENT_REDIRECT_HOSTS: optional,
+    TURNSTILE_DISABLED: optional,
+    STAFF_TOKEN_SECRET: optional,
     TRUSTED_IP_HEADER: optional.pipe(z.string().regex(/^[a-z0-9-]+$/i, "TRUSTED_IP_HEADER: a header name").optional()),
   })
   // Пары: либо обе переменные, либо ни одной. / Pairs: both variables or neither.

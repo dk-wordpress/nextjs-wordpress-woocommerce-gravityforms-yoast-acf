@@ -52,6 +52,8 @@ export const LIMITS = {
   checkout: [10, 10 * 60_000],
   postPassword: [10, 15 * 60_000],
   coupon: [20, 10 * 60_000],
+  // Корзина: щедро для людей, но не для скрипта. / Cart: generous for people, not for a script.
+  cart: [120, 60_000],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export const RATE_LIMIT_ERROR = "Too many attempts. Please wait a few minutes and try again.";

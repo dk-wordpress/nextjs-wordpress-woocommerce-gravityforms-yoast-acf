@@ -657,7 +657,12 @@ export async function fetchContentItem(restBase: string, path: string): Promise<
   const found = await restGet<RestSingular[]>(
     `/wp/v2/${encodeURIComponent(restBase)}?slug=${encodeURIComponent(lastSegment(path))}&_fields=${SINGULAR_FIELDS}&_embed=wp:featuredmedia,wp:term`,
   );
-  const item = pickTermByPath(found, path, WP_URL) ?? found[0];
+  // Запасной вариант «первый с таким slug» — только для пути из одного сегмента (на случай «некрасивых» ссылок).
+  // Для вложенного пути он открывал /work/что-угодно/brand-refresh как 200 — дубли страниц; теперь это 404.
+  // The "first with this slug" fallback — only for a one-segment path (in case of "ugly" links).
+  // For a nested path it served /work/anything/brand-refresh as a 200 — duplicate pages; now it's a 404.
+  const single = path.split("/").filter(Boolean).length === 1;
+  const item = pickTermByPath(found, path, WP_URL) ?? (single ? found[0] : undefined);
   if (!item) return null;
   const terms = (item._embedded?.["wp:term"] ?? []).flat();
   return {
