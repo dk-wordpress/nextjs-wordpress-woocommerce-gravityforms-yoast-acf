@@ -74,6 +74,10 @@ jobs:
           PASS=$($WP user application-password create apiuser ci --porcelain | tail -n1 | tr -d '\r')
           echo "::add-mask::$PASS"
           echo "pass=$PASS" >> "$GITHUB_OUTPUT"
+          # Прилепленная запись — для контракта «sticky posts» (на чистом WP их нет).
+          # A sticky post for the "sticky posts" contract test (a clean WP has none).
+          STICKY=$($WP post create --post_title='Sticky contract post' --post_status=publish --porcelain | tail -n1 | tr -d '\r')
+          $WP option update sticky_posts "[$STICKY]" --format=json
           $WP eval '$s=get_option("headless_settings"); $s=is_array($s)?$s:array(); $s["apiUser"]="apiuser"; $s["revalidateSecret"]="nightly-ci-secret-123456"; update_option("headless_settings",$s);'
 
       - name: PHPUnit integration (REST permission matrix)
@@ -84,6 +88,7 @@ jobs:
       - name: Contract REST ≡ GraphQL on live data
         env:
           RECORD_FIXTURES: "1"
+          CONTRACT_NO_ACF: "1"
           WP_URL: http://localhost:8888
           WP_USER: apiuser
           WP_APP_PASSWORD: ${{ steps.wp.outputs.pass }}

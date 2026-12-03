@@ -106,7 +106,9 @@ describe("WpSource contract: REST ≡ GraphQL", async () => {
     expect(b).toEqual(a);
   });
 
-  it("ACF Flexible Content sections: same data from both APIs", async () => {
+  // Flexible Content есть только в ACF PRO — в ночном CI (чистый WP) его нет, там CONTRACT_NO_ACF=1.
+  // Flexible Content is ACF PRO only — the nightly CI (a clean WP) doesn't have it, so it sets CONTRACT_NO_ACF=1.
+  it.skipIf(process.env.CONTRACT_NO_ACF === "1")("ACF Flexible Content sections: same data from both APIs", async () => {
     const [a, b] = await Promise.all([
       restSource.getPage({ path: "flexible-demo" }),
       graphqlSource.getPage({ path: "flexible-demo" }),
