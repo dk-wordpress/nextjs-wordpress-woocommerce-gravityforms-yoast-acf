@@ -5,14 +5,16 @@
   "plugins": [
     "./.plugin/dk-headless",
     "https://downloads.wordpress.org/plugin/woocommerce.zip",
-    "https://downloads.wordpress.org/plugin/wp-graphql.zip",
-    "https://downloads.wordpress.org/plugin/wordpress-seo.zip",
-    "https://downloads.wordpress.org/plugin/add-wpgraphql-seo.zip"
+    "https://downloads.wordpress.org/plugin/wordpress-seo.zip"
   ],
   "port": 8888,
   "testsPort": 8889,
   "config": {
     "WP_DEBUG": true,
     "HEADLESS_FRONTEND_URL": "http://localhost:3000"
+  },
+  "mappings": {
+    "wp-content/plugins/wp-graphql": "https://downloads.wordpress.org/plugin/wp-graphql.zip",
+    "wp-content/plugins/add-wpgraphql-seo": "https://downloads.wordpress.org/plugin/add-wpgraphql-seo.zip"
   }
 }

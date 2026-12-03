@@ -46,6 +46,25 @@ jobs:
       - name: Start WordPress / Поднять WordPress
         run: npx --yes @wordpress/env@10 start
 
+      # WPGraphQL и Add WPGraphQL SEO смонтированы через "mappings" (без автоактивации wp-env): при
+      # активации из wp-env WPGraphQL молча не включался, и Add WPGraphQL SEO падал на "Requires Plugins".
+      # Включаем сами, по порядку, и проверяем — при сбое выводим отладку WP-CLI.
+      # WPGraphQL and Add WPGraphQL SEO are mounted via "mappings" (no wp-env auto-activation): activated by
+      # wp-env, WPGraphQL silently stayed inactive and Add WPGraphQL SEO failed on "Requires Plugins".
+      # Activate them ourselves, in order, and verify — print WP-CLI debug output on failure.
+      - name: Activate WPGraphQL / Включить WPGraphQL
+        run: |
+          WP="npx --yes @wordpress/env@10 run cli wp"
+          for p in wp-graphql add-wpgraphql-seo; do
+            $WP plugin activate "$p"
+            if ! $WP plugin is-active "$p"; then
+              echo "::error::$p is not active after activation"
+              $WP plugin activate "$p" --debug || true
+              $WP plugin list
+              exit 1
+            fi
+          done
+
       - name: Configure WP like production / Настроить WP как прод
         id: wp
         run: |
