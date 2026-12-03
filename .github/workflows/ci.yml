@@ -28,7 +28,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # typecheck сначала зовёт `next typegen` (глобальные PageProps/LayoutProps/RouteContext живут в .next/types).
+      # next.config.ts проверяет env, поэтому нужен WP_URL — заглушка: в сеть typegen не ходит.
+      # typecheck first runs `next typegen` (global PageProps/LayoutProps/RouteContext live in .next/types).
+      # next.config.ts validates env, so WP_URL is required — a placeholder: typegen makes no requests.
       - run: npm run check # typecheck + lint + vitest
+        env:
+          WP_URL: https://wordpress.example.test
 
   e2e:
     needs: check
