@@ -11,7 +11,9 @@
   "testsPort": 8889,
   "config": {
     "WP_DEBUG": true,
-    "HEADLESS_FRONTEND_URL": "http://localhost:3000"
+    "HEADLESS_FRONTEND_URL": "http://localhost:3000",
+    "WP_MEMORY_LIMIT": "512M",
+    "WP_MAX_MEMORY_LIMIT": "512M"
   },
   "mappings": {
     "wp-content/plugins/wp-graphql": "https://downloads.wordpress.org/plugin/wp-graphql.zip",
