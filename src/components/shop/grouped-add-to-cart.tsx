@@ -88,7 +88,7 @@ export function GroupedAddToCart({ products }: { products: ProductSummary[] }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="shrink-0 rounded-full"
+                  className="h-auto min-h-7 max-w-[55%] shrink-0 whitespace-normal rounded-full py-1 text-center leading-snug"
                   nativeButton={false}
                   render={
                     g.button.external ? (

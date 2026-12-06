@@ -117,9 +117,13 @@ export function ProductCard({
           // A simple in-stock product — add it right from the card (Server Action).
           <AddToCartButton productId={p.id} name={p.name} className="mt-1" />
         ) : (
+          // Текст кнопки задаёт владелец магазина («Buy on the WordPress swag store!») — он может быть длинным.
+          // У Button из shadcn whitespace-nowrap + фиксированная h-8, поэтому разрешаем перенос и рост по высоте.
+          // The shop owner sets the button text and it can be long. shadcn's Button has whitespace-nowrap + a fixed h-8,
+          // so let it wrap and grow in height.
           <Button
             variant="cta"
-            className="relative z-10 mt-1 w-full"
+            className="relative z-10 mt-1 h-auto min-h-8 w-full whitespace-normal py-1.5 text-center leading-snug"
             nativeButton={false}
             render={
               p.button.external ? (

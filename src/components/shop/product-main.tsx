@@ -267,7 +267,9 @@ export function ProductMain({
           <Button
             size="lg"
             variant="cta"
-            className="justify-self-start rounded-full"
+            // Длинный текст партнёрской кнопки переносится, а не вылезает за экран (320px).
+            // A long affiliate button text wraps instead of overflowing the screen (320px).
+            className="h-auto min-h-9 max-w-full justify-self-start whitespace-normal rounded-full py-2 text-center leading-snug"
             nativeButton={false}
             render={
               <a

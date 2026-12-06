@@ -40,13 +40,31 @@
 
 ## WordPress-сторона
 
-- Сайт сейчас **локальный**: http://headless.local (Local by Flywheel, папка `~/Local Sites/headless`, WP 7.1, тема Twenty Twenty).
-  Контент: Theme Unit Test + WooCommerce sample data, форма GF №1 «Contact Us», страница /contacts.
-  Пользователь API — `apiuser` (Subscriber) с Application Password (в `.env.local`). Старый сайт на Hostinger
-  (demo.wpimportexport.com) — лёг; его значения сохранены в `.env.local.hostinger` (не читать — там пароль).
+- Сайт сейчас — **WP Engine: https://bilberrrydevs.wpengine.com** (dev-сайт Bilberrry, тема Twenty Twenty, пермалинки `/%postname%/`).
+  **Продакшен фронта — Vercel: https://nextjs-wordpress-beta.vercel.app** (проект `nextjs-wordpress`, Vercel CLI залогинен как
+  `dk-wordpress`; env Production: `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`, `REVALIDATE_SECRET`, `WP_API`, `SITE_URL`, Turnstile).
+  После смены env нужен redeploy (`vercel redeploy <dpl> --target production`): `next build` пререндерит страницы из WP.
+  В zsh не класть команду в переменную (`V="npx vercel"` не сработает) — использовать функцию.
+  Devs настроен **как demo.wpimportexport.com** (прежний источник продакшена): `dk-headless` 1.0.2 — `frontendUrl` = Vercel,
+  редирект фронта WP 302 на Vercel, модули redirects/search выключены; форма GF «Contact Form» (многостраничная, 22 поля) —
+  **на devs это форма №3** (№1 «Test» — чужая); страница /contacts как на demo; меню «Main Menu» → `header_menu` +
+  `header_menu_mobile`, «Footer Menu» → `footer_menu`; плагины WPGraphQL, WPGraphQL SEO, CPT UI, Redirection, ordering-плагины.
+  Пользователь API — `apiuser` (Subscriber), пароли приложений «Next.js frontend» (локальный `.env.local`) и «Vercel production».
+  Контент devs переимпортирован 06.12.2026 (прежний импорт был битый: `post_content` = "0", заголовки в нижнем регистре):
+  Theme Unit Test (WXR, `wp import`) + WooCommerce `sample-data/sample_products.csv` (18 товаров + 7 вариаций, импорт через
+  `WC_Product_CSV_Importer` кусками — он сам останавливается через ~20 с). Страница Contacts не трогалась.
+  Бэкап базы до переимпорта: `~/sites/bilberrrydevs/_wpeprivate/before-reimport-20261206-1817.sql`.
+  На WP Engine фоновые процессы (`nohup`) умирают вместе с SSH-сессией — долгие команды гонять синхронно.
+- Доступ к WP Engine: SSH Gateway `ssh bilberrrydevs@bilberrrydevs.ssh.wpengine.net` (ключ пользователя), WP-CLI в
+  `~/sites/bilberrrydevs`. Шлюз ломает кавычки в команде → передавать скрипт: `ssh … 'bash -s' < script.sh`.
+  `scp` не работает, `rsync -e ssh` — работает (деплой плагина: rsync `~/headless-wp-helper-plugin` с `--exclude-from=.distignore`
+  в `sites/bilberrrydevs/wp-content/plugins/dk-headless/`).
+- Локальный сайт **http://headless.local** (Local by Flywheel, `~/Local Sites/headless`, WP 7.1) остаётся как запасной:
+  его значения — в `.env.local.headless-local` (не читать — там пароль; чтобы вернуться, скопировать поверх `.env.local`).
+  Сайт на Hostinger (demo.wpimportexport.com) — прежний источник продакшена, жив; значения в `.env.local.hostinger`.
 - WP-CLI для Local: PHP и сокет MySQL Local (`~/Library/Application Support/Local/run/RuaOboLJv/…`),
   `wp-cli.phar` из `/Applications/Local.app/…/bin/wp-cli`. Плагин `dk-headless` на сайте — копия из `~/headless-wp-helper-plugin` (отдельный репозиторий github.com/dk-wordpress/headless-wp-helper-plugin; синхронизировать rsync с `--exclude-from=.distignore`).
-- Пермалинки `/blog/%postname%/`. `toHref()` в `src/lib/wp/utils.ts` срезает `/index.php` (для «некрасивых» ссылок).
+- Пермалинки: локально `/blog/%postname%/`, на WP Engine `/%postname%/` (фронт берёт их из `headless/v1/meta`). `toHref()` в `src/lib/wp/utils.ts` срезает `/index.php` (для «некрасивых» ссылок).
 - Картинки с локального WP: `next.config.ts` сам грузит `.env*` (`loadEnvConfig`) и для *.local/*.test включает `dangerouslyAllowLocalIP`.
 - Тема WP — Twenty Twenty (локации `primary`, `expanded`, `mobile`, `footer`, `social`); плагин добавляет
   `header_menu`, `header_menu_mobile`, `footer_menu`. Фронт берёт ТОЛЬКО локации плагина (в админке «Next.js: …»), см. `src/config/menus.ts`. В GraphQL — enum в UPPER_CASE.
