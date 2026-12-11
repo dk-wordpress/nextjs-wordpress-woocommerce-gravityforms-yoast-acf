@@ -75,7 +75,11 @@ const price = (v: string | string[] | undefined) => {
 /** searchParams страницы → фильтры. Мусор в URL просто игнорируем (как WP). / Page searchParams → filters. Junk in the URL is simply ignored (like WP). */
 export function parseShopFilters(params: RawParams): ShopFilters {
   const attributes: Record<string, string[]> = {};
-  for (const [key, value] of Object.entries(params)) {
+  // Ключи по алфавиту: ?filter_a&filter_b и ?filter_b&filter_a — один и тот же объект,
+  // а значит один ключ 'use cache' (иначе Next ругается на «Unexpected cache miss» при пререндере).
+  // Keys sorted: ?filter_a&filter_b and ?filter_b&filter_a give the same object,
+  // hence the same 'use cache' key (otherwise Next reports "Unexpected cache miss" during prerender).
+  for (const [key, value] of Object.entries(params).sort(([a], [b]) => a.localeCompare(b))) {
     // filter_color=blue,red → pa_color: [blue, red]
     const m = key.match(/^filter_([a-z0-9_-]+)$/);
     if (m && m[1] !== "stock_status") {
@@ -97,6 +101,24 @@ export function parseShopFilters(params: RawParams): ShopFilters {
     tag: first(params.product_tag) || null,
     search: first(params.s).trim() || null,
   };
+}
+
+/**
+ * Отличается ли каталог по этому query от «голого» /shop (фильтр или своя сортировка).
+ * Нужно Proxy: «голый» каталог — статичная страница из кэша CDN, а с фильтрами — отдельный
+ * динамический маршрут (он читает searchParams). Мусор вроде ?utm_source или ?orderby=junk
+ * каталог не меняет — такие адреса тоже идут в статичную версию.
+ *
+ * Whether this query makes the catalog differ from the bare /shop (a filter or a custom sort).
+ * Used by the Proxy: the bare catalog is a static page from the CDN cache, the filtered one is a separate
+ * dynamic route (it reads searchParams). Junk like ?utm_source or ?orderby=junk doesn't change
+ * the catalog — such URLs also go to the static version.
+ */
+export function isFilteredShopQuery(query: URLSearchParams): boolean {
+  const params: Record<string, string> = {};
+  for (const [key, value] of query) params[key] ??= value;
+  const f = parseShopFilters(params);
+  return hasActiveFilters(f) || f.orderby !== "menu_order";
 }
 
 /** Есть ли хоть один фильтр (сортировка не считается). / Whether any filter is set (sorting doesn't count). */

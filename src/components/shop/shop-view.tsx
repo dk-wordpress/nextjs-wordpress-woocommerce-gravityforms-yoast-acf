@@ -25,6 +25,7 @@ import {
   hasActiveFilters,
   parseShopFilters,
   shopHref,
+  type ShopFilters,
 } from "@/lib/woo";
 
 import { MobileFilters } from "./mobile-filters";
@@ -32,7 +33,7 @@ import { ProductCard } from "./product-card";
 import { ShopOrdering } from "./shop-ordering";
 import { ShopSidebar } from "./shop-sidebar";
 
-type RawParams = Record<string, string | string[] | undefined>;
+export type RawParams = Record<string, string | string[] | undefined>;
 
 /**
  * Страница «Магазин» в WP (WooCommerce → Настройки → Товары → Страница магазина).
@@ -48,11 +49,7 @@ const SHOP_PAGE_PATH = "shop";
  * Catalog metadata: SEO of the "Shop" page from Yoast + its own canonical for /shop/page/N.
  * Filtered variants (?filter_color=…) are noindex: they're catalog duplicates, as in WooCommerce.
  */
-export async function shopMetadata(
-  page: number,
-  searchParams: Promise<RawParams>,
-): Promise<Metadata> {
-  const filters = parseShopFilters(await searchParams);
+export async function shopMetadata(page: number, filters: ShopFilters): Promise<Metadata> {
   const [{ data: reading }, { data: shopPage }] = await Promise.all([
     getReadingSettings(),
     getPage({ path: SHOP_PAGE_PATH }),
@@ -81,14 +78,7 @@ export async function shopMetadata(
  * title, result count, sorting, card grid, pagination, sidebar with widgets.
  * All requests are independent → Promise.all (in parallel), not a chain of awaits.
  */
-export async function ShopView({
-  page,
-  searchParams,
-}: {
-  page: number;
-  searchParams: Promise<RawParams>;
-}) {
-  const filters = parseShopFilters(await searchParams);
+export async function ShopView({ page, filters }: { page: number; filters: ShopFilters }) {
 
   const [
     shopPage,
@@ -111,9 +101,11 @@ export async function ShopView({
   ]);
   // Счётчики фильтров зависят от списка атрибутов — поэтому после первого Promise.all.
   // Filter counts depend on the attribute list — hence after the first Promise.all.
+  // sort(): порядок атрибутов из WP не должен влиять на ключ кэша (детерминированные аргументы).
+  // sort(): the attribute order from WP must not affect the cache key (deterministic arguments).
   const collection = await getCollectionData(
     filters,
-    attributes.data.map((a) => a.taxonomy),
+    attributes.data.map((a) => a.taxonomy).sort(),
   );
 
   const list = products.data;
@@ -237,4 +229,9 @@ export async function ShopView({
       </div>
     </div>
   );
+}
+
+/** searchParams → фильтры (для динамического маршрута с фильтрами). / searchParams → filters (for the dynamic filtered route). */
+export async function filtersFrom(searchParams: Promise<RawParams>): Promise<ShopFilters> {
+  return parseShopFilters(await searchParams);
 }

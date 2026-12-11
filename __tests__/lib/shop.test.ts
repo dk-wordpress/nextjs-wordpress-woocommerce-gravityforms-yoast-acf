@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_FILTERS, hasActiveFilters, parseShopFilters, shopHref, toggle } from "@/lib/woo/filters";
+import { EMPTY_FILTERS, hasActiveFilters, isFilteredShopQuery, parseShopFilters, shopHref, toggle } from "@/lib/woo/filters";
 import { formatMoney } from "@/lib/woo/format";
 import type { Currency } from "@/lib/woo/types";
 
@@ -68,5 +68,27 @@ describe("formatMoney", () => {
     expect(formatMoney(150000, gel)).toBe("1 500,00 ₾");
     expect(formatMoney(150000, gel, false)).toBe("1 500 ₾");
     expect(formatMoney(999, { ...gel, prefix: "$", suffix: "", decimalSeparator: "." })).toBe("$9.99");
+  });
+});
+
+describe("isFilteredShopQuery", () => {
+  const q = (s: string) => new URLSearchParams(s);
+  it("bare catalog and junk stay static / голый каталог и мусор — статичная версия", () => {
+    expect(isFilteredShopQuery(q(""))).toBe(false);
+    expect(isFilteredShopQuery(q("utm_source=x&_rsc=abc"))).toBe(false);
+    expect(isFilteredShopQuery(q("orderby=junk&min_price=abc"))).toBe(false);
+    expect(isFilteredShopQuery(q("orderby=menu_order"))).toBe(false);
+  });
+  it("filters and sorting go to the dynamic route / фильтры и сортировка — динамический маршрут", () => {
+    expect(isFilteredShopQuery(q("filter_color=blue"))).toBe(true);
+    expect(isFilteredShopQuery(q("orderby=price"))).toBe(true);
+    expect(isFilteredShopQuery(q("product_cat=hoodies"))).toBe(true);
+    expect(isFilteredShopQuery(q("s=logo"))).toBe(true);
+    expect(isFilteredShopQuery(q("min_price=10"))).toBe(true);
+  });
+  it("attribute order doesn't change the filters / порядок атрибутов не меняет фильтры", () => {
+    const a = parseShopFilters({ filter_size: "m", filter_color: "blue" });
+    const b = parseShopFilters({ filter_color: "blue", filter_size: "m" });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 });

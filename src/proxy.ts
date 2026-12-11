@@ -5,6 +5,7 @@ import { TAXONOMY_ROUTE } from "@/lib/wp/config";
 import { splitContent } from "@/lib/wp/utils";
 import { getRawSource } from "@/lib/wp/source";
 import { productExists } from "@/lib/woo/store-api";
+import { isFilteredShopQuery } from "@/lib/woo/filters";
 import { matchRedirect, type RedirectRule } from "@/lib/routing/redirects";
 import { fetchContentItem, fetchContentList, fetchCustomTerm } from "@/lib/wp/rest";
 import { DEFAULT_ROUTING, fetchRedirects, fetchRouting, type Routing } from "@/lib/wp/routing";
@@ -116,6 +117,15 @@ const ALL_CACHES = [customCache, redirectsCache, routingCache, readingCache, pat
 let seenEpoch = routeEpoch();
 
 const PROXY_DEADLINE_MS = 2_000;
+// Общие для всех запросов данные (правила редиректов, базы URL) — не ждём дольше секунды.
+// Data shared by all requests (redirect rules, URL bases) — don't wait longer than a second.
+const PREFETCH_DEADLINE_MS = 1_000;
+
+/** Товар → внутренний маршрут /product/[slug] (rewrite, если база в «Постоянных ссылках» другая). / Product → internal /product/[slug] route. */
+function internalProduct(slug: string, request: NextRequest, pathname: string) {
+  const internal = new URL(`/product/${slug}${request.nextUrl.search}`, request.url);
+  return internal.pathname === pathname ? NextResponse.next() : NextResponse.rewrite(internal);
+}
 
 /** Промис или ошибка по истечении ms. / A promise or an error once ms elapse. */
 function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -135,12 +145,27 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const segments = pathname.split("/").filter(Boolean);
 
+  // Правила Redirection и базы URL нужны почти каждому запросу — грузим ПАРАЛЛЕЛЬНО и не дольше
+  // PREFETCH_DEADLINE_MS. На холодном старте (кэш в памяти пуст) раньше это были два последовательных
+  // похода в WP по 8 с таймаута каждый — именно их ждал посетитель после простоя сайта.
+  // Не успели — идём дальше без правил и с базами по умолчанию (fail open), а загрузка продолжается
+  // в фоне и заполнит кэш для следующих запросов (single-flight в TtlCache).
+  // Redirection rules and URL bases are needed by almost every request — load them IN PARALLEL and for at most
+  // PREFETCH_DEADLINE_MS. On a cold start (empty in-memory cache) these used to be two sequential
+  // WP calls with an 8 s timeout each — exactly what a visitor waited for after the site sat idle.
+  // If they're late we go on without rules and with default bases (fail open), while the load continues
+  // in the background and fills the cache for later requests (single-flight in TtlCache).
+  const [rules, routing] = await Promise.all([
+    withDeadline(redirectsCache.get("rules", fetchRedirects), PREFETCH_DEADLINE_MS)
+      .then((r) => r.value)
+      .catch(() => [] as RedirectRule[]),
+    withDeadline(routingCache.get("routing", fetchRouting), PREFETCH_DEADLINE_MS)
+      .then((r) => r.value)
+      .catch(() => DEFAULT_ROUTING),
+  ]);
+
   // Плагин Redirection — первым, как в WP (он срабатывает раньше шаблонов). WP недоступен — правила пропускаем.
   // The Redirection plugin goes first, as in WP (it fires before templates). WP down — skip the rules.
-  const rules = await redirectsCache
-    .get("rules", fetchRedirects)
-    .then((r) => r.value)
-    .catch(() => [] as RedirectRule[]);
   const hit = matchRedirect(pathname + request.nextUrl.search, rules);
   if (hit) {
     if (!hit.target) {
@@ -174,21 +199,21 @@ export async function proxy(request: NextRequest) {
   // /shop, /shop/page/N; /shop/page/1 → /shop; anything else under /shop — 404.
   // Есть ли N-я страница, зависит от фильтров в query — это решает сама страница.
   // Whether page N exists depends on the query filters — the page itself decides that.
+  // С фильтрами (?filter_color=…, ?orderby=price) — rewrite на динамический /shop/filtered/N:
+  // «голый» каталог остаётся статичной страницей из кэша CDN. Внутренний /shop/filtered/… снаружи — 404.
+  // With filters (?filter_color=…, ?orderby=price) — rewrite to the dynamic /shop/filtered/N:
+  // the bare catalog stays a static page from the CDN cache. The internal /shop/filtered/… is a 404 from outside.
   if (segments[0] === "shop") {
-    if (segments.length === 1) return NextResponse.next();
-    if (segments.length === 3 && segments[1] === "page" && PAGE_N.test(segments[2])) {
-      return segments[2] === "1"
-        ? NextResponse.redirect(new URL(`/shop${request.nextUrl.search}`, request.url), 308)
-        : NextResponse.next();
+    const n = segments.length === 1 ? "1" : segments.length === 3 && segments[1] === "page" && PAGE_N.test(segments[2]) ? segments[2] : null;
+    if (n === null) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+    if (segments.length === 3 && n === "1") {
+      return NextResponse.redirect(new URL(`/shop${request.nextUrl.search}`, request.url), 308);
     }
-    return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+    return isFilteredShopQuery(searchParams)
+      ? NextResponse.rewrite(new URL(`/shop/filtered/${n}${request.nextUrl.search}`, request.url))
+      : NextResponse.next();
   }
   let cacheStatus: CacheStatus = "HIT";
-  // WP недоступен — базы по умолчанию (config.ts), чтобы не уронить маршрутизацию. / WP down — default bases.
-  const routing = await routingCache
-    .get("routing", fetchRouting)
-    .then((r) => r.value)
-    .catch(() => DEFAULT_ROUTING);
 
   // /product/slug — товар WooCommerce (свой маршрут app/(shop)/product/[slug]).
   // /product/slug — a WooCommerce product (our own app/(shop)/product/[slug] route).
@@ -203,17 +228,16 @@ export async function proxy(request: NextRequest) {
     if (segments.length !== productBase.length + 1) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
     const slug = segments.at(-1)!;
     try {
-      const { value, status } = await productCache.get(slug, () => productExists(slug));
-      const internal = new URL(`/product/${slug}${request.nextUrl.search}`, request.url);
+      const { value, status } = await withDeadline(productCache.get(slug, () => productExists(slug)), PROXY_DEADLINE_MS);
       const response = !value
         ? NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 })
-        : internal.pathname === pathname
-          ? NextResponse.next()
-          : NextResponse.rewrite(internal);
+        : internalProduct(slug, request, pathname);
       response.headers.set("X-Route-Cache", status);
       return response;
     } catch {
-      return NextResponse.next(); // Store API не ответил — пусть страница покажет ошибку / Store API didn't respond — let the page show the error
+      // Store API не ответил вовремя — пропускаем к странице (она сама сделает notFound()).
+      // The Store API didn't answer in time — pass through to the page (it calls notFound() itself).
+      return internalProduct(slug, request, pathname);
     }
   }
 
