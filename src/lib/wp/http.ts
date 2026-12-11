@@ -74,10 +74,40 @@ function recordFailure() {
   if (breaker.failures >= FAILURE_THRESHOLD) breaker.openUntil = Date.now() + OPEN_MS;
 }
 
+/**
+ * Во время `next build` WP Engine иногда на несколько секунд отвечает 503. Раньше 5 таких ответов
+ * размыкали автомат, следующие 30 с все запросы сразу получали отказ, страница с throw падала —
+ * и вместе с ней весь деплой. При сборке посетителей нет, ждать можно: автомат не используем,
+ * а сбой (сеть, таймаут, 5xx) повторяем с паузами. На рабочем сайте всё по-старому.
+ *
+ * During `next build` WP Engine sometimes answers 503 for a few seconds. Five such answers used to
+ * open the breaker, the next 30 s of requests failed at once, a page with throw failed — and the whole
+ * deploy with it. A build has no visitors and can wait: no breaker, and a failure (network, timeout, 5xx)
+ * is retried with pauses. The live site behaves as before.
+ */
+const IS_BUILD = process.env.NEXT_PHASE === "phase-production-build";
+const BUILD_RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+
 export async function wpFetch(url: string, options: WpFetchOptions = {}): Promise<Response> {
+  const write = Boolean(options.method && options.method !== "GET");
+  if (!IS_BUILD || write) return wpFetchOnce(url, options);
+  for (const delay of BUILD_RETRY_DELAYS_MS) {
+    try {
+      const res = await wpFetchOnce(url, options, false);
+      if (res.status < 500) return res;
+    } catch (err) {
+      if (!(err instanceof WpRequestError)) throw err;
+    }
+    console.warn(JSON.stringify({ level: "warn", msg: "wp build retry", endpoint: url.replace(/^https?:\/\/[^/]+/, ""), delayMs: delay }));
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  return wpFetchOnce(url, options, false);
+}
+
+async function wpFetchOnce(url: string, options: WpFetchOptions = {}, useBreaker = true): Promise<Response> {
   const { timeoutMs, api = "rest", ...init } = options;
   const endpoint = url.replace(/^https?:\/\/[^/]+/, "");
-  if (isOpen()) {
+  if (useBreaker && isOpen()) {
     throw new WpRequestError("WordPress is temporarily unavailable (circuit open)", { api, endpoint, status: 503 });
   }
   const write = Boolean(init.method && init.method !== "GET");
@@ -93,7 +123,7 @@ export async function wpFetch(url: string, options: WpFetchOptions = {}): Promis
       signal: AbortSignal.timeout(timeoutMs ?? (write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS)),
     });
   } catch (err) {
-    recordFailure();
+    if (useBreaker) recordFailure();
     const timedOut = err instanceof Error && err.name === "TimeoutError";
     console.warn(JSON.stringify({ level: "warn", msg: timedOut ? "wp timeout" : "wp network error", endpoint, requestId }));
     throw new WpRequestError(timedOut ? "WordPress did not respond in time" : "Could not reach WordPress", {
@@ -103,6 +133,7 @@ export async function wpFetch(url: string, options: WpFetchOptions = {}): Promis
   }
   // 5xx — сбой сервера (считаем); 4xx — ответ по делу (404, 401), автомат не трогаем.
   // 5xx is a server failure (counted); 4xx is a real answer (404, 401) — the breaker isn't affected.
+  if (!useBreaker) return res;
   if (res.status >= 500) recordFailure();
   else breaker.failures = 0;
   return res;
