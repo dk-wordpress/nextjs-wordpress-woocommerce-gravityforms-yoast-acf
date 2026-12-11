@@ -81,7 +81,7 @@ export function Breadcrumbs({ crumbs, className }: { crumbs: Crumb[]; className?
             {i > 0 && <BreadcrumbSeparator />}
             <BreadcrumbItem>
               {crumb.href && i < crumbs.length - 1 ? (
-                <BreadcrumbLink render={<Link href={crumb.href} />}>{crumb.name}</BreadcrumbLink>
+                <BreadcrumbLink render={<Link prefetch={true} href={crumb.href} />}>{crumb.name}</BreadcrumbLink>
               ) : (
                 // aria-current="page" ставит сам BreadcrumbPage.
                 // BreadcrumbPage sets aria-current="page" itself.

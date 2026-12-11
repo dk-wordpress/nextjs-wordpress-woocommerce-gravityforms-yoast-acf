@@ -69,7 +69,7 @@ function CategoryTree({ items, parentId }: { items: TermListItem[]; parentId: nu
     <ul className={parentId === 0 ? "grid gap-0.5" : "mt-0.5 ml-3 grid gap-0.5 border-l pl-3"}>
       {level.map((cat) => (
         <li key={cat.id}>
-          <Link
+          <Link prefetch={true}
             href={cat.href}
             className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors hover:bg-muted"
           >
@@ -110,7 +110,7 @@ function TagCloud({ tags }: { tags: TermListItem[] }) {
     <ul className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       {top.map((tag) => (
         <li key={tag.id}>
-          <Link
+          <Link prefetch={true}
             href={tag.href}
             // Размер считается из данных — поэтому inline style, а не класс Tailwind.
             // The size is computed from data — hence an inline style, not a Tailwind class.

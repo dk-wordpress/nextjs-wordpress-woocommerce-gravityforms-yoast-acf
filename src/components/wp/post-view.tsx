@@ -144,7 +144,7 @@ function LinkPages({
             {n}
           </span>
         ) : (
-          <Link
+          <Link prefetch={true}
             key={n}
             href={n === 1 ? path : `${path}/${n}`}
             className={buttonVariants({ variant: "outline", size: "icon-sm" })}
@@ -172,7 +172,7 @@ function PostTerms({ categories, tags }: { categories: TermLink[]; tags: TermLin
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 font-medium text-muted-foreground">Categories</span>
           {categories.map((c) => (
-            <Link
+            <Link prefetch={true}
               key={c.id}
               href={c.href}
               className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
@@ -186,7 +186,7 @@ function PostTerms({ categories, tags }: { categories: TermLink[]; tags: TermLin
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="font-medium text-muted-foreground">Tags</span>
           {tags.map((t) => (
-            <Link key={t.id} href={t.href} className="text-xs text-muted-foreground transition-colors hover:text-foreground">
+            <Link prefetch={true} key={t.id} href={t.href} className="text-xs text-muted-foreground transition-colors hover:text-foreground">
               #{t.name}
             </Link>
           ))}

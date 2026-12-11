@@ -53,7 +53,7 @@ export async function SiteHeader() {
 
         {/* Вместо логотипа — название и tagline из «Настройки → Общие». */}
         {/* Instead of a logo — the title and tagline from "Settings → General". */}
-        <Link href="/" className="flex min-w-0 flex-col leading-tight">
+        <Link prefetch={true} href="/" className="flex min-w-0 flex-col leading-tight">
           <span className="truncate font-semibold tracking-tight">{title}</span>
           {description && (
             // На узких экранах прячем tagline, чтобы шапка не распухала.
