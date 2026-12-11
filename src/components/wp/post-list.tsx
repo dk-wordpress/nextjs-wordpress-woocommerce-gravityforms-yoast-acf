@@ -384,7 +384,7 @@ function TermLinks({
     >
       {shown.map((term) => (
         <li key={term.id}>
-          <Link
+          <Link prefetch={true}
             href={term.href}
             className={cn(
               "inline-flex rounded-full text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",

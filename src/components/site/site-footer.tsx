@@ -24,7 +24,7 @@ export async function SiteFooter() {
       <div className="container mx-auto grid gap-6 px-4 py-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <Link href="/" className="font-semibold hover:underline">
+            <Link prefetch={true} href="/" className="font-semibold hover:underline">
               {settings.title}
             </Link>
             {settings.description && (
@@ -42,7 +42,7 @@ export async function SiteFooter() {
                         {item.label}
                       </a>
                     ) : (
-                      <Link href={item.href} className="hover:underline">
+                      <Link prefetch={true} href={item.href} className="hover:underline">
                         {item.label}
                       </Link>
                     )}

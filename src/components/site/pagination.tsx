@@ -21,6 +21,12 @@ function pageNumbers(page: number, total: number): (number | "…")[] {
   return result;
 }
 
+// prefetch={true} у всех ссылок: по умолчанию Next заранее грузит только общий «каркас» маршрута
+// (/page/[n]), а контент конкретной страницы запрашивал уже по клику — у функции на сервере, поэтому
+// мелькал скелетон. С prefetch={true} контент страницы берётся заранее из кэша CDN, и клик открывает её сразу.
+// prefetch={true} on every link: by default Next prefetches only the route's shared "shell"
+// (/page/[n]) and requested the specific page's content on click — from a server function, hence
+// the skeleton flash. With prefetch={true} the page content comes ahead of time from the CDN cache.
 export function Pagination({
   hrefFor: href,
   page,
@@ -38,7 +44,7 @@ export function Pagination({
   return (
     <nav aria-label={label} className="flex flex-wrap items-center justify-center gap-1">
       {page > 1 && (
-        <Button variant="ghost" size="icon" nativeButton={false} aria-label="Previous page" render={<Link href={href(page - 1)} />}>
+        <Button variant="ghost" size="icon" nativeButton={false} aria-label="Previous page" render={<Link prefetch={true} href={href(page - 1)} />}>
           <ChevronLeftIcon />
         </Button>
       )}
@@ -54,13 +60,13 @@ export function Pagination({
             {n}
           </span>
         ) : (
-          <Button key={n} variant="ghost" size="icon" nativeButton={false} aria-label={`Page ${n}`} render={<Link href={href(n)} />}>
+          <Button key={n} variant="ghost" size="icon" nativeButton={false} aria-label={`Page ${n}`} render={<Link prefetch={true} href={href(n)} />}>
             {n}
           </Button>
         ),
       )}
       {page < totalPages && (
-        <Button variant="ghost" size="icon" nativeButton={false} aria-label="Next page" render={<Link href={href(page + 1)} />}>
+        <Button variant="ghost" size="icon" nativeButton={false} aria-label="Next page" render={<Link prefetch={true} href={href(page + 1)} />}>
           <ChevronRightIcon />
         </Button>
       )}
