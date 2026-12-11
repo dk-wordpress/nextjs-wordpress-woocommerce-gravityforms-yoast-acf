@@ -99,8 +99,8 @@ export async function SiteFooter() {
  */
 async function CopyrightHtml({ html }: { html: string }) {
   "use cache";
-  cacheLife("days");
-  const withYear = html.replaceAll("{year}", String(new Date().getFullYear()));
+  cacheLife(untilNewYear());
+  const withYear = html.replaceAll("{year}", String(new Date().getUTCFullYear()));
   return (
     <div
       className="[&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-foreground [&_p]:m-0"
@@ -120,6 +120,25 @@ async function CopyrightHtml({ html }: { html: string }) {
  */
 async function CurrentYear() {
   "use cache";
-  cacheLife("days");
-  return <>{new Date().getFullYear()}</>;
+  cacheLife(untilNewYear());
+  return <>{new Date().getUTCFullYear()}</>;
+}
+
+/**
+ * Срок кэша для «года в футере»: до ближайшего 1 января (UTC), а не «на день».
+ * Футер есть на КАЖДОЙ странице, а срок страницы = самый короткий cacheLife внутри неё.
+ * С пресетом "days" (revalidate 1 день) из-за одного года все страницы раз в сутки
+ * становились устаревшими и пересобирались — отсюда «зашёл через день → снова загрузка».
+ * Минимум 1 час: срок короче 5 минут выкинул бы блок из пререндера (см. правила кэша в CLAUDE.md).
+ *
+ * Cache lifetime for the "year in the footer": until the next January 1 (UTC), not "for a day".
+ * The footer is on EVERY page, and a page's lifetime = the shortest cacheLife inside it.
+ * With the "days" preset (revalidate 1 day) one year made every page stale once a day
+ * and rebuilt it — hence "came back a day later → loading again".
+ * At least 1 hour: a lifetime under 5 minutes would drop the block from the prerender.
+ */
+export function untilNewYear(now = new Date()) {
+  const nextYear = Date.UTC(now.getUTCFullYear() + 1, 0, 1);
+  const seconds = Math.max(3600, Math.ceil((nextYear - now.getTime()) / 1000));
+  return { stale: 300, revalidate: seconds, expire: seconds };
 }
