@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 
+import { TAG } from "@/lib/cache-tags";
 import { getReadingSettings } from "@/lib/wp";
 import { SITE_URL } from "@/lib/wp/config";
 
@@ -14,8 +16,21 @@ import { SITE_URL } from "@/lib/wp/config";
  */
 // Файловая конвенция: app/robots.ts → Next сам отдаёт /robots.txt из возвращённого объекта.
 // File convention: app/robots.ts → Next serves /robots.txt from the returned object.
-export default async function robots(): Promise<MetadataRoute.Robots> {
-  const { data: reading } = await getReadingSettings();
+// Как в llms.txt: 'use cache' + свой cacheTag. Без этого robots.txt пререндерился при сборке
+// и вебхук его не сбрасывал — после снятия галочки «не индексировать» на Vercel до следующего
+// деплоя оставался «Disallow: /» (страницы уже отдавали index, follow).
+// Like llms.txt: 'use cache' + its own cacheTag. Without it robots.txt was prerendered at build time
+// and the webhook didn't purge it — after unticking "Discourage search engines" Vercel kept serving
+// "Disallow: /" until the next deploy (while pages already said index, follow).
+async function loadRobots(): Promise<MetadataRoute.Robots> {
+  "use cache";
+  cacheTag(TAG.wp, TAG.settings);
+
+  const result = await getReadingSettings();
+  // WP не ответил — запасные настройки, но ненадолго. / WP didn't respond — fallback settings, briefly.
+  if (result.ok) cacheLife("hours");
+  else cacheLife("minutes");
+  const reading = result.data;
 
   if (!reading.blogPublic) {
     return { rules: { userAgent: "*", disallow: "/" } };
@@ -29,4 +44,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     },
     sitemap: `${SITE_URL}/sitemap_index.xml`,
   };
+}
+
+export default function robots(): Promise<MetadataRoute.Robots> {
+  return loadRobots();
 }

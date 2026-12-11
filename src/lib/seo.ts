@@ -27,13 +27,19 @@ export function toMetadata(seo: SeoMeta, fallbackTitle: string, blogPublic: bool
       // A page's openGraph REPLACES the layout's entirely — so the default image is set here.
       [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }];
 
+  const description = seo.description || seo.ogDescription;
+
   return {
     // absolute: Yoast уже собрал «Заголовок - Сайт», шаблон "%s | Сайт" из layout не нужен.
     // absolute: Yoast already built "Title - Site", the layout's "%s | Site" template isn't needed.
     title: seo.title ? { absolute: seo.title } : fallbackTitle,
     // Нет своего описания в Yoast — берём og:description (Yoast заполняет его отрывком записи).
+    // Нет и его — ключ НЕ передаём: `description: undefined` у Next затирает описание из layout
+    // (там «Краткое описание» сайта), и страница остаётся вовсе без <meta name="description">.
     // No Yoast meta description — use og:description (Yoast fills it with the post excerpt).
-    description: seo.description ?? seo.ogDescription ?? undefined,
+    // None either — leave the key OUT: in Next `description: undefined` wipes the layout's description
+    // (the site tagline), and the page ends up with no <meta name="description"> at all.
+    ...(description && { description }),
     // Путь станет абсолютным URL благодаря metadataBase в layout.
     // The path becomes an absolute URL thanks to metadataBase in the layout.
     alternates: seo.canonicalPath ? { canonical: seo.canonicalPath } : undefined,
