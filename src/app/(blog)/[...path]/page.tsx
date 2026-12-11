@@ -12,7 +12,7 @@ import { parsePaged, parsePostPage } from "@/lib/route-params";
 import { pagedTitle, toMetadata } from "@/lib/seo";
 import { getPage, getPost, getPosts, getReadingSettings } from "@/lib/wp";
 import { samePath, splitContent } from "@/lib/wp/utils";
-import { CommentsSkeleton, LoadingHold, PageFallback } from "@/components/site/loading-fallback";
+import { CommentsSkeleton, PageFallback } from "@/components/site/loading-fallback";
 
 /**
  * [...path] — catch-all: ловит /about, /about/team, /hello-world, /blog-2/page/3.
@@ -146,7 +146,11 @@ async function CatchAllContent({
   const comments = (id: number, path: string) => (
     // min-h: место под блок комментариев заранее, иначе он «выталкивает» сайдбар вниз (CLS).
     // min-h: reserve room for the comments block, otherwise it pushes the sidebar down (CLS).
-    <Suspense fallback={<div className="min-h-[28rem]"><LoadingHold /><CommentsSkeleton /></div>}>
+    // Без LoadingHold: комментарии — ниже первого экрана и всегда дорисовываются на запросе (?cpage),
+    // поэтому плашка «Загрузка страницы…» не должна их ждать — сама запись уже на экране из кэша.
+    // No LoadingHold: comments are below the fold and always render per request (?cpage),
+    // so the "Loading page…" pill must not wait for them — the post itself is already on screen from the cache.
+    <Suspense fallback={<div className="min-h-[28rem]"><CommentsSkeleton /></div>}>
       <CommentsSection postId={id} path={path} searchParams={searchParams} />
     </Suspense>
   );
