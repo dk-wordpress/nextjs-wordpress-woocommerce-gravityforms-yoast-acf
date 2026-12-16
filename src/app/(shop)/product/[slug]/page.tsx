@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { ProductView } from "@/components/shop/product-view";
 import { toMetadata } from "@/lib/seo";
 import { getReadingSettings } from "@/lib/wp";
-import { EMPTY_FILTERS, getProduct, getProducts } from "@/lib/woo";
+import { getProduct } from "@/lib/woo";
+import { productSlugs } from "@/lib/prerender";
 import { PageFallback } from "@/components/site/loading-fallback";
 
 /**
@@ -18,11 +19,10 @@ import { PageFallback } from "@/components/site/loading-fallback";
  * notFound() here is a safety net.
  */
 
-// Пререндерим товары с первой страницы каталога, остальные соберутся при первом заходе (ISR).
-// Prerender products from the first catalog page; the rest are built on first visit (ISR).
+// Все товары каталога — при сборке (см. lib/prerender.ts).
+// All catalog products at build time (see lib/prerender.ts).
 export async function generateStaticParams() {
-  const { data } = await getProducts(EMPTY_FILTERS, 1);
-  const params = data.products.map((p) => ({ slug: p.slug }));
+  const params = (await productSlugs()).map((slug) => ({ slug }));
   return params.length ? params : [{ slug: "sample-product" }];
 }
 

@@ -11,6 +11,7 @@ import { PostView } from "@/components/wp/post-view";
 import { parsePaged, parsePostPage } from "@/lib/route-params";
 import { pagedTitle, toMetadata } from "@/lib/seo";
 import { getPage, getPost, getPosts, getReadingSettings } from "@/lib/wp";
+import { menuPagePaths, postPaths } from "@/lib/prerender";
 import { samePath, splitContent } from "@/lib/wp/utils";
 import { CommentsSkeleton, PageFallback } from "@/components/site/loading-fallback";
 
@@ -57,15 +58,16 @@ async function findPost(segments: string[], fullPromise = getPost(segments.join(
 // generateStaticParams — the list of URLs Next builds ahead of time during `next build`
 // (like warming up a page cache). Other URLs are rendered on first request.
 export async function generateStaticParams() {
-  // Пререндерим страницу записей и записи с её первой страницы;
+  // Пререндерим страницу записей, все записи и страницы WP из меню (см. lib/prerender.ts);
   // остальное соберётся при первом заходе и попадёт в кэш (ISR).
-  // Prerender the posts page and the posts from its first page;
+  // Prerender the posts page, all posts and the WP pages from the menus (see lib/prerender.ts);
   // the rest is built on first visit and goes into the cache (ISR).
-  const [{ data: reading }, { data: list }] = await Promise.all([
+  const [{ data: reading }, posts, pages] = await Promise.all([
     getReadingSettings(),
-    getPosts(1),
+    postPaths(),
+    menuPagePaths(),
   ]);
-  const paths = list.posts.map((p) => p.href);
+  const paths = [...new Set([...posts, ...pages].map((segments) => `/${segments.join("/")}`))];
   if (reading.showOnFront === "page" && reading.pageForPosts) {
     const { data: page } = await getPage({ id: reading.pageForPosts });
     if (page) paths.unshift(page.path);

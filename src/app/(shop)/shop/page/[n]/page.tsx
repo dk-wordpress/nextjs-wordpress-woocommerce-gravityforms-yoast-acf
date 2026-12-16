@@ -6,6 +6,7 @@ import { ShopView, shopMetadata } from "@/components/shop/shop-view";
 import { parsePageNumber } from "@/lib/route-params";
 import { PageFallback } from "@/components/site/loading-fallback";
 import { EMPTY_FILTERS } from "@/lib/woo/filters";
+import { shopPageParams } from "@/lib/prerender";
 
 /**
  * /shop/page/2 — пагинация каталога без фильтров, как в WooCommerce. Статичная (ISR), как и /shop:
@@ -15,10 +16,11 @@ import { EMPTY_FILTERS } from "@/lib/woo/filters";
  * with filters the Proxy sends the request to /shop/filtered/[n].
  */
 
-// Пререндерим вторую страницу; остальные соберутся при первом заходе и попадут в кэш.
-// Prerender page two; the rest are built on first visit and cached.
-export function generateStaticParams() {
-  return [{ n: "2" }];
+// Все страницы каталога — при сборке (см. lib/prerender.ts). С cacheComponents нужен хотя бы один вариант.
+// All catalog pages at build time (see lib/prerender.ts). With cacheComponents at least one variant is required.
+export async function generateStaticParams() {
+  const params = await shopPageParams();
+  return params.length ? params : [{ n: "2" }];
 }
 
 export async function generateMetadata(props: PageProps<"/shop/page/[n]">): Promise<Metadata> {
