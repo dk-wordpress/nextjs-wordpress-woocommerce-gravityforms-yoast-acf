@@ -1,11 +1,10 @@
 import "server-only";
 
 import { MENUS } from "@/config/menus";
-import { getMenu, getPage, getPosts, getRouting, getTerms } from "@/lib/wp";
-import type { MenuItem, Taxonomy } from "@/lib/wp/types";
+import { getMenu, getPage, getPosts } from "@/lib/wp";
+import type { MenuItem } from "@/lib/wp/types";
 import { getProducts } from "@/lib/woo";
 import { EMPTY_FILTERS } from "@/lib/woo/filters";
-import { segmentsOf } from "@/lib/routing/route-check";
 import { pageNumbers } from "@/lib/route-params";
 
 /**
@@ -15,10 +14,11 @@ import { pageNumbers } from "@/lib/route-params";
  * заходе (ISR с fallback: blocking). На Vercel каждый деплой начинает кэш с нуля, поэтому после деплоя
  * первый посетитель каждой такой страницы ждал полную сборку с походами в WP (замер: /page/3 — 10,8 с),
  * а если WP в этот момент тормозил — получал 500. Теперь при сборке прогреваем всё, что можно перечислить:
- * все записи, страницы ленты, рубрики, метки, товары и страницы каталога. Аналогия с WP: «прогрев»
+ * все записи, страницы ленты, товары, страницы каталога и страницы WP из меню. Архивы рубрик и меток
+ * (на демо-сайте их 130+) не собираем: сборка с ними упала — WP Engine перестал отвечать на поток запросов. Аналогия с WP: «прогрев»
  * page cache по карте сайта после очистки.
  *
- * Пределы (MAX_TERMS, MAX_LIST_PAGES в route-params) — чтобы большой сайт не превратил сборку в часы: хвост соберётся по первому заходу, как раньше.
+ * Предел MAX_LIST_PAGES (в route-params) — чтобы большой сайт не превратил сборку в часы: хвост соберётся по первому заходу, как раньше.
  * Ошибка WP при сборке → пустой список: маршрут всё равно получит запасной вариант, сборка не падает.
  *
  * URL lists for generateStaticParams: what to build during `next build`.
@@ -27,15 +27,13 @@ import { pageNumbers } from "@/lib/route-params";
  * visit (ISR with fallback: blocking). On Vercel every deploy starts the cache from scratch, so after a deploy
  * the first visitor of each such page waited for a full build hitting WP (measured: /page/3 — 10.8 s),
  * and if WP was slow at that moment, they got a 500. Now the build warms everything that can be listed:
- * all posts, feed pages, categories, tags, products and catalog pages. WP analogy: warming the page cache
+ * all posts, feed pages, products, catalog pages and WP pages from the menus. Category and tag archives
+ * (130+ on the demo site) are not built: the build with them failed — WP Engine stopped answering the burst. WP analogy: warming the page cache
  * from the sitemap after a purge.
  *
- * Limits (MAX_TERMS, MAX_LIST_PAGES in route-params) keep a big site from turning the build into hours: the tail is built on first visit, as before.
+ * The MAX_LIST_PAGES limit (in route-params) keeps a big site from turning the build into hours: the tail is built on first visit, as before.
  * A WP error during the build → an empty list: the route still gets its fallback entry, the build doesn't fail.
  */
-
-/** Терминов одной таксономии. / Terms of one taxonomy. */
-const MAX_TERMS = 300;
 
 /**
  * Обойти все страницы списка — по очереди, а не Promise.all: десятки параллельных запросов
@@ -64,27 +62,6 @@ export async function postPaths(): Promise<string[][]> {
 export async function blogPageParams(): Promise<{ n: string }[]> {
   const { data } = await getPosts(1);
   return pageNumbers(data.totalPages);
-}
-
-/**
- * Архивы рубрик/меток: путь термина без базы ("/blog/category/a/b" → ["a", "b"]).
- * Пустые термины пропускаем — их архив всё равно 404.
- *
- * Category/tag archives: the term path without the base ("/blog/category/a/b" → ["a", "b"]).
- * Empty terms are skipped — their archive is a 404 anyway.
- */
-export async function termPaths(taxonomy: Taxonomy): Promise<string[][]> {
-  const [routing, { data: terms }] = await Promise.all([getRouting(), getTerms(taxonomy)]);
-  const base = segmentsOf(taxonomy === "category" ? routing.category : routing.tag);
-  return terms
-    .filter((t) => t.count > 0)
-    .slice(0, MAX_TERMS)
-    .map((t) => t.href.split("/").filter(Boolean))
-    .map((segments) => {
-      const at = segments.findIndex((_, i) => base.every((part, j) => segments[i + j] === part));
-      return at === -1 ? [] : segments.slice(at + base.length);
-    })
-    .filter((s) => s.length > 0);
 }
 
 /** Слаги всех товаров. / Slugs of all products. */
