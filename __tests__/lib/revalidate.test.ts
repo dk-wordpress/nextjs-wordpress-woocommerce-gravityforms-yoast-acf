@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TAG, commentsTag, formTag, isValidTag, productTag } from "@/lib/cache-tags";
-import { parseTags, secretMatches } from "@/lib/revalidate";
+import { parseTags, purgeProfile, secretMatches } from "@/lib/revalidate";
 
 describe("isValidTag", () => {
   it("accepts the tags the plugin sends", () => {
@@ -41,5 +41,15 @@ describe("secretMatches", () => {
     expect(secretMatches(null, "s3cret")).toBe(false);
     expect(secretMatches("s3cret", undefined)).toBe(false);
     expect(secretMatches("", "")).toBe(false);
+  });
+});
+
+describe("purgeProfile", () => {
+  it("broad tags — stale-while-revalidate, visitors don't wait", () => {
+    for (const t of [...Object.values(TAG), commentsTag(5)]) expect(purgeProfile(t)).toBe("max");
+  });
+  it("stock and form schema — immediately", () => {
+    expect(purgeProfile(productTag("hoodie"))).toEqual({ expire: 0 });
+    expect(purgeProfile(formTag(3))).toEqual({ expire: 0 });
   });
 });

@@ -16,6 +16,7 @@ import type {
   Taxonomy,
 } from "@/lib/wp/types";
 import { routeEpoch } from "@/lib/cache/route-epoch";
+import { existsTtl, sharedLoader } from "@/lib/cache/shared-cache";
 import { ACCOUNT_PATH, OWN_ROUTES, PAGE_N, check, matchCustom, matchTaxonomy, segmentsOf, type TermTarget, type Verdict } from "@/lib/routing/route-check";
 
 /**
@@ -156,10 +157,10 @@ export async function proxy(request: NextRequest) {
   // If they're late we go on without rules and with default bases (fail open), while the load continues
   // in the background and fills the cache for later requests (single-flight in TtlCache).
   const [rules, routing] = await Promise.all([
-    withDeadline(redirectsCache.get("rules", fetchRedirects), PREFETCH_DEADLINE_MS)
+    withDeadline(redirectsCache.get("rules", sharedLoader("rules", fetchRedirects)), PREFETCH_DEADLINE_MS)
       .then((r) => r.value)
       .catch(() => [] as RedirectRule[]),
-    withDeadline(routingCache.get("routing", fetchRouting), PREFETCH_DEADLINE_MS)
+    withDeadline(routingCache.get("routing", sharedLoader("routing", fetchRouting)), PREFETCH_DEADLINE_MS)
       .then((r) => r.value)
       .catch(() => DEFAULT_ROUTING),
   ]);
@@ -228,7 +229,7 @@ export async function proxy(request: NextRequest) {
     if (segments.length !== productBase.length + 1) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
     const slug = segments.at(-1)!;
     try {
-      const { value, status } = await withDeadline(productCache.get(slug, () => productExists(slug)), PROXY_DEADLINE_MS);
+      const { value, status } = await withDeadline(productCache.get(slug, sharedLoader(`product:${slug}`, () => productExists(slug), existsTtl)), PROXY_DEADLINE_MS);
       const response = !value
         ? NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 })
         : internalProduct(slug, request, pathname);
@@ -261,25 +262,31 @@ export async function proxy(request: NextRequest) {
         }
         if (custom.page > 1) {
           // Страница за пределами архива — честный 404, а не пустая страница с 200. / A page past the end → a real 404.
-          const { value: reading } = await readingCache.get("reading", () => source().getReadingSettings());
-          const { value } = await customCache.get(`archive:${type.restBase}:${custom.page}`, async () =>
-            (await fetchContentList(type.restBase, custom.page, reading.postsPerPage)).posts.length > 0,
-          );
+          const { value: reading } = await readingCache.get("reading", sharedLoader("reading:reading", () => source().getReadingSettings()));
+          const { value } = await customCache.get(`archive:${type.restBase}:${custom.page}`, sharedLoader(
+            `archive:${type.restBase}:${custom.page}:${reading.postsPerPage}`,
+            async () => (await fetchContentList(type.restBase, custom.page, reading.postsPerPage)).posts.length > 0,
+            existsTtl,
+          ));
           if (!value) return notFound();
         }
         return NextResponse.rewrite(new URL(`/cpt/${custom.type}/archive/${custom.page}`, request.url));
       }
       if (custom.kind === "item") {
         const type = routing.types.find((t) => t.name === custom.type)!;
-        const { value } = await customCache.get(`item:${type.restBase}:${custom.path}`, async () =>
-          Boolean(await fetchContentItem(type.restBase, custom.path)),
-        );
+        const { value } = await customCache.get(`item:${type.restBase}:${custom.path}`, sharedLoader(
+          `item:${type.restBase}:${custom.path}`,
+          async () => Boolean(await fetchContentItem(type.restBase, custom.path)),
+          existsTtl,
+        ));
         return value ? NextResponse.rewrite(new URL(`/cpt/${custom.type}/item/${custom.path}`, request.url)) : notFound();
       }
       const tax = routing.taxonomies.find((t) => t.name === custom.taxonomy)!;
-      const { value } = await customCache.get(`term:${tax.restBase}:${custom.path}`, async () =>
-        Boolean(await fetchCustomTerm(tax.restBase, custom.path)),
-      );
+      const { value } = await customCache.get(`term:${tax.restBase}:${custom.path}`, sharedLoader(
+        `term:${tax.restBase}:${custom.path}`,
+        async () => Boolean(await fetchCustomTerm(tax.restBase, custom.path)),
+        existsTtl,
+      ));
       return value
         ? NextResponse.rewrite(new URL(`/cpt-tax/${custom.taxonomy}/${custom.path}/page/${custom.page}`, request.url))
         : notFound();
@@ -294,31 +301,32 @@ export async function proxy(request: NextRequest) {
     cache: TtlCache<V>,
     key: string,
     loader: () => Promise<V>,
+    ns: string,
   ) => {
-    const { value, status } = await cache.get(key, loader);
+    const { value, status } = await cache.get(key, sharedLoader(`${ns}:${key}`, loader, existsTtl));
     if (statusRank[status] > statusRank[cacheStatus]) cacheStatus = status;
     return value;
   };
 
   const reading = () =>
-    cached(readingCache, "reading", () => source().getReadingSettings());
+    cached(readingCache, "reading", () => source().getReadingSettings(), "reading");
   const resolve = (path: string) =>
-    cached(pathCache, path, () => source().resolvePath(path));
+    cached(pathCache, path, () => source().resolvePath(path), "path");
   const pageExists = (n: number, perPage: number, filter: PostFilter) =>
     cached(pagedCache, `${n}:${perPage}:${JSON.stringify(filter)}`, () =>
       source().postsPageExists(n, perPage, filter),
-    );
+    "paged");
   const resolveTerm = (taxonomy: Taxonomy, path: string) =>
     cached(termCache, `${taxonomy}:${path}`, async () => {
       const term = await source().getTerm(taxonomy, path);
       return term ? { id: term.id, path: term.path } : null;
-    });
+    }, "term");
 
   const resolveAuthor = (slug: string) =>
     cached(authorCache, slug, async () => {
       const author = await source().getAuthor(slug);
       return author ? { id: author.id, path: author.path } : null;
-    });
+    }, "author");
 
   // Сколько страниц (<!--nextpage-->) у записи. Защищённая паролем — одна (контент скрыт).
   // How many pages (<!--nextpage-->) a post has. A password-protected one has one (content is hidden).
@@ -326,7 +334,7 @@ export async function proxy(request: NextRequest) {
     cached(pageCountCache, path, async () => {
       const post = await source().getPost(path);
       return post && !post.protected ? splitContent(post.content, post.id).length : 1;
-    });
+    }, "pages");
 
   let verdict: Verdict = { kind: "next" };
 
