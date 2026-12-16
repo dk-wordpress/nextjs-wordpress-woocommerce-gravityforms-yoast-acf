@@ -41,3 +41,28 @@ export function parseTags(body: unknown): ParsedTags {
   if (invalid.length) return { ok: false, error: `Unknown tags: ${invalid.slice(0, 5).join(", ")}` };
   return { ok: true, tags: [...new Set(raw as string[])] };
 }
+
+/**
+ * Как сбросить тег. revalidateTag(tag, "max") — stale-while-revalidate: ближайший посетитель мгновенно
+ * получает прежнюю копию из CDN, а свежая собирается в фоне. { expire: 0 } — копия выброшена, и посетитель
+ * ждёт полную сборку страницы с походами в WP (секунды).
+ *
+ * Широкие теги (wp, woo, wp-content…) задевают почти все страницы, а плагин шлёт их и на служебные события
+ * (вложение отредактировано, сменился статус наличия, опция Yoast). С { expire: 0 } после каждого такого события
+ * весь сайт снова становился «холодным» — первый заход на каждую страницу опять долгий. Поэтому для них — "max".
+ * Мгновенно (expire: 0) — только точечные теги, где важна точность: остаток товара и схема формы
+ * (иначе форма уйдёт со старыми полями).
+ *
+ * How to purge a tag. revalidateTag(tag, "max") is stale-while-revalidate: the next visitor instantly
+ * gets the previous copy from the CDN while a fresh one builds in the background. { expire: 0 } throws the copy
+ * away, and the visitor waits for a full page build with WP requests (seconds).
+ *
+ * Broad tags (wp, woo, wp-content…) touch almost every page, and the plugin also sends them on housekeeping events
+ * (an attachment edited, a stock status flipped, a Yoast option). With { expire: 0 } every such event made
+ * the whole site "cold" again — the first visit to each page was slow again. Hence "max" for them.
+ * Immediate (expire: 0) only for narrow tags where accuracy matters: product stock and a form schema
+ * (otherwise the form would submit with old fields).
+ */
+export function purgeProfile(tag: string): "max" | { expire: 0 } {
+  return tag.startsWith("product-") || tag.startsWith("gf-") ? { expire: 0 } : "max";
+}
