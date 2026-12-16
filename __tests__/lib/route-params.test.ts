@@ -33,3 +33,16 @@ describe("parsePostPage (<!--nextpage--> → /post/2)", () => {
     expect(parsePostPage(["blog", "post-2b"])).toBeNull();
   });
 });
+
+describe("pageNumbers (generateStaticParams for /page/N)", () => {
+  it("2..totalPages, page 1 has its own route", async () => {
+    const { pageNumbers } = await import("@/lib/route-params");
+    expect(pageNumbers(0)).toEqual([]);
+    expect(pageNumbers(1)).toEqual([]);
+    expect(pageNumbers(4)).toEqual([{ n: "2" }, { n: "3" }, { n: "4" }]);
+  });
+  it("capped at MAX_LIST_PAGES", async () => {
+    const { pageNumbers, MAX_LIST_PAGES } = await import("@/lib/route-params");
+    expect(pageNumbers(10_000)).toHaveLength(MAX_LIST_PAGES - 1);
+  });
+});

@@ -86,7 +86,9 @@ function recordFailure() {
  * is retried with pauses. The live site behaves as before.
  */
 const IS_BUILD = process.env.NEXT_PHASE === "phase-production-build";
-const BUILD_RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+// Паузы растут до 30 с: WP Engine, захлебнувшись потоком запросов при сборке, бывает недоступен до минуты.
+// Pauses grow to 30 s: WP Engine, choked by the build's burst of requests, can be unreachable for up to a minute.
+const BUILD_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 20_000, 30_000];
 
 export async function wpFetch(url: string, options: WpFetchOptions = {}): Promise<Response> {
   const write = Boolean(options.method && options.method !== "GET");

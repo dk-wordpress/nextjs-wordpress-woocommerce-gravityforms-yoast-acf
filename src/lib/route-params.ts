@@ -52,3 +52,15 @@ export function parsePostPage(segments: string[]): { base: string; n: number } |
   if (segments.length < 2 || !/^\d+$/.test(last)) return null;
   return { base: segments.slice(0, -1).join("/"), n: Number(last) };
 }
+
+/** Сколько страниц ленты/каталога собирать при билде (по 10–12 записей — до ~500–600). / Feed/catalog pages built at build time. */
+export const MAX_LIST_PAGES = 50;
+
+/**
+ * Номера 2..totalPages для generateStaticParams (первая страница — свой маршрут), не больше MAX_LIST_PAGES.
+ * Page numbers 2..totalPages for generateStaticParams (page 1 has its own route), at most MAX_LIST_PAGES.
+ */
+export function pageNumbers(totalPages: number): { n: string }[] {
+  const last = Math.min(totalPages, MAX_LIST_PAGES);
+  return Array.from({ length: Math.max(0, last - 1) }, (_, i) => ({ n: String(i + 2) }));
+}
