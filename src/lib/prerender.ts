@@ -72,7 +72,7 @@ export async function productSlugs(): Promise<string[]> {
   });
 }
 
-/** Страницы каталога /shop/page/2…/shop/page/N. / Catalog pages. */
+/** Страницы каталога /shop/page/2…/shop/page/N (маршрут shop/catalog/[n]). / Catalog pages. */
 export async function shopPageParams(): Promise<{ n: string }[]> {
   const { data } = await getProducts(EMPTY_FILTERS, 1);
   return pageNumbers(data.totalPages);
