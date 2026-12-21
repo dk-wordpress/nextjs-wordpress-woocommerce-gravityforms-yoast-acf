@@ -200,10 +200,14 @@ export async function proxy(request: NextRequest) {
   // /shop, /shop/page/N; /shop/page/1 → /shop; anything else under /shop — 404.
   // Есть ли N-я страница, зависит от фильтров в query — это решает сама страница.
   // Whether page N exists depends on the query filters — the page itself decides that.
-  // С фильтрами (?filter_color=…, ?orderby=price) — rewrite на динамический /shop/filtered/N:
-  // «голый» каталог остаётся статичной страницей из кэша CDN. Внутренний /shop/filtered/… снаружи — 404.
-  // With filters (?filter_color=…, ?orderby=price) — rewrite to the dynamic /shop/filtered/N:
-  // the bare catalog stays a static page from the CDN cache. The internal /shop/filtered/… is a 404 from outside.
+  // С фильтрами (?filter_color=…, ?orderby=price) — rewrite на динамический /shop/filtered/N,
+  // без фильтров — на статичный /shop/catalog/N (кэш CDN). Оба внутренних адреса снаружи — 404.
+  // Rewrite нужен и «голому» каталогу: если URL совпадает с маршрутом, клиентский роутер запоминает
+  // /shop и потом показывает его же для /shop?filter_…, не спрашивая сервер (см. shop/catalog/[n]/page.tsx).
+  // With filters (?filter_color=…, ?orderby=price) — rewrite to the dynamic /shop/filtered/N,
+  // without them — to the static /shop/catalog/N (CDN cache). Both internal URLs are a 404 from outside.
+  // The bare catalog needs a rewrite too: if the URL matches the route, the client router remembers
+  // /shop and later shows it for /shop?filter_… without asking the server (see shop/catalog/[n]/page.tsx).
   if (segments[0] === "shop") {
     const n = segments.length === 1 ? "1" : segments.length === 3 && segments[1] === "page" && PAGE_N.test(segments[2]) ? segments[2] : null;
     if (n === null) return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
@@ -212,7 +216,7 @@ export async function proxy(request: NextRequest) {
     }
     return isFilteredShopQuery(searchParams)
       ? NextResponse.rewrite(new URL(`/shop/filtered/${n}${request.nextUrl.search}`, request.url))
-      : NextResponse.next();
+      : NextResponse.rewrite(new URL(`/shop/catalog/${n}${request.nextUrl.search}`, request.url));
   }
   let cacheStatus: CacheStatus = "HIT";
 
